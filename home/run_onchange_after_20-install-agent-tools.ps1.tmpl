@@ -10,6 +10,11 @@ try {
     Invoke-WebRequest -Uri $Url -OutFile $TmpZip -UseBasicParsing
     Expand-Archive -Path $TmpZip -DestinationPath $BinDir -Force
     Write-Host "[chezmoi] Installed smart-worktree.exe and acp-router.exe to $BinDir"
+    $userPath = [System.Environment]::GetEnvironmentVariable("Path", "User")
+    if ($userPath -notlike "*$BinDir*") {
+        [System.Environment]::SetEnvironmentVariable("Path", "$userPath;$BinDir", "User")
+        Write-Host "[chezmoi] Added $BinDir to user PATH"
+    }
 } catch {
     Write-Host "[chezmoi] No prebuilt Windows release found yet at $Url (GitHub Actions may still be building v0.1.0)."
 } finally {

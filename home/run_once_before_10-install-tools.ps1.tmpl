@@ -1,4 +1,4 @@
-$ErrorActionPreference = "Stop"
+$ErrorActionPreference = "Continue"
 
 {{- if not .auto_install }}
 Write-Host "[chezmoi] auto_install is disabled for this machine ({{ .profile }} profile). Skipping tool downloads."
@@ -7,11 +7,19 @@ exit 0
 
 Write-Host "[chezmoi] Checking required agent tools ({{ .profile }} profile)..."
 
+function Refresh-SessionPath {
+    $machine = [System.Environment]::GetEnvironmentVariable("Path", "Machine")
+    $user    = [System.Environment]::GetEnvironmentVariable("Path", "User")
+    $env:Path = "$machine;$user"
+}
+
+$npmCmd = if (Get-Command npm.cmd -ErrorAction SilentlyContinue) { "npm.cmd" } elseif (Get-Command npm -ErrorAction SilentlyContinue) { "npm" } else { $null }
+
 # 1. OpenCode 2 (Windows uses npm @opencode/cli or standalone binary)
 if (-not (Get-Command opencode -ErrorAction SilentlyContinue)) {
-    if (Get-Command npm -ErrorAction SilentlyContinue) {
+    if ($npmCmd) {
         Write-Host "[chezmoi] Installing OpenCode 2 via npm (@opencode/cli)..."
-        npm install -g @opencode/cli
+        & $npmCmd install -g @opencode/cli
     } else {
         Write-Warning "[chezmoi] OpenCode 2 not found and npm is not installed. Install Node.js or download the standalone Windows binary from https://opencode.ai/docs/"
     }
@@ -22,7 +30,11 @@ if (-not (Get-Command opencode -ErrorAction SilentlyContinue)) {
 # 2. Herdr
 if (-not (Get-Command herdr -ErrorAction SilentlyContinue)) {
     Write-Host "[chezmoi] Installing Herdr..."
-    powershell -ExecutionPolicy Bypass -c "irm https://herdr.dev/install.ps1 | iex"
+    try {
+        powershell -NoProfile -ExecutionPolicy Bypass -c "irm https://herdr.dev/install.ps1 | iex"
+    } catch {
+        Write-Warning "[chezmoi] Herdr install failed: $_"
+    }
 } else {
     Write-Host "[chezmoi] Herdr already installed."
 }
@@ -30,7 +42,11 @@ if (-not (Get-Command herdr -ErrorAction SilentlyContinue)) {
 # 3. Claude Code
 if (-not (Get-Command claude -ErrorAction SilentlyContinue)) {
     Write-Host "[chezmoi] Installing Claude Code..."
-    powershell -ExecutionPolicy Bypass -c "irm https://claude.ai/install.ps1 | iex"
+    try {
+        powershell -NoProfile -ExecutionPolicy Bypass -c "irm https://claude.ai/install.ps1 | iex"
+    } catch {
+        Write-Warning "[chezmoi] Claude Code install failed: $_"
+    }
 } else {
     Write-Host "[chezmoi] Claude Code already installed."
 }
@@ -38,16 +54,20 @@ if (-not (Get-Command claude -ErrorAction SilentlyContinue)) {
 # 4. OpenAI Codex CLI
 if (-not (Get-Command codex -ErrorAction SilentlyContinue)) {
     Write-Host "[chezmoi] Installing OpenAI Codex CLI..."
-    powershell -ExecutionPolicy Bypass -c "irm https://chatgpt.com/codex/install.ps1 | iex"
+    try {
+        powershell -NoProfile -ExecutionPolicy Bypass -c "irm https://chatgpt.com/codex/install.ps1 | iex"
+    } catch {
+        Write-Warning "[chezmoi] Codex CLI install failed: $_"
+    }
 } else {
     Write-Host "[chezmoi] Codex CLI already installed."
 }
 
 # 5. Gemini CLI
 if (-not (Get-Command gemini -ErrorAction SilentlyContinue)) {
-    if (Get-Command npm -ErrorAction SilentlyContinue) {
+    if ($npmCmd) {
         Write-Host "[chezmoi] Installing Gemini CLI via npm..."
-        npm install -g @google/gemini-cli
+        & $npmCmd install -g @google/gemini-cli
     } else {
         Write-Warning "[chezmoi] Gemini CLI not found and npm is not installed. Install Node.js, then run: npm install -g @google/gemini-cli"
     }
@@ -68,6 +88,8 @@ if (-not (Get-Command tailscale -ErrorAction SilentlyContinue)) {
     Write-Host "[chezmoi] Tailscale already installed."
 }
 {{- end }}
+
+Refresh-SessionPath
 
 # 7. Wire up native Herdr agent status integrations
 if (Get-Command herdr -ErrorAction SilentlyContinue) {

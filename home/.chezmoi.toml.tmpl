@@ -20,3 +20,9 @@
     auto_install = {{ $auto_install }}
     enable_graphiti = {{ $enable_graphiti }}
     graphiti_url = {{ $graphiti_url | quote }}
+{{- if eq .chezmoi.os "windows" }}
+
+[interpreters.ps1]
+    command = "powershell"
+    args = ["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]
+{{- end }}
