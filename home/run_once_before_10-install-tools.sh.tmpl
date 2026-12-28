@@ -50,7 +50,12 @@ if ! command -v gemini >/dev/null 2>&1; then
     brew install gemini-cli
   elif command -v npm >/dev/null 2>&1; then
     echo "[chezmoi] Installing Gemini CLI via npm..."
-    npm install -g @google/gemini-cli
+    if [ -w "$(npm prefix -g)/lib/node_modules" ] 2>/dev/null; then
+      npm install -g @google/gemini-cli
+    else
+      mkdir -p "$HOME/.local"
+      npm install -g --prefix "$HOME/.local" @google/gemini-cli
+    fi
   else
     echo "[chezmoi] WARNING: Gemini CLI not found and neither brew nor npm is installed. Install Node.js or Homebrew, then run: npm install -g @google/gemini-cli"
   fi
