@@ -15,7 +15,7 @@ function Refresh-SessionPath {
 
 $npmCmd = if (Get-Command npm.cmd -ErrorAction SilentlyContinue) { "npm.cmd" } elseif (Get-Command npm -ErrorAction SilentlyContinue) { "npm" } else { $null }
 
-# 1. OpenCode 2 (Windows uses npm @opencode/cli or standalone binary)
+# 1. OpenCode 2 CLI (Windows uses npm @opencode/cli or standalone binary)
 if (-not (Get-Command opencode -ErrorAction SilentlyContinue)) {
     if ($npmCmd) {
         Write-Host "[chezmoi] Installing OpenCode 2 via npm (@opencode/cli)..."
@@ -24,7 +24,18 @@ if (-not (Get-Command opencode -ErrorAction SilentlyContinue)) {
         Write-Warning "[chezmoi] OpenCode 2 not found and npm is not installed. Install Node.js or download the standalone Windows binary from https://opencode.ai/docs/"
     }
 } else {
-    Write-Host "[chezmoi] OpenCode already installed."
+    Write-Host "[chezmoi] OpenCode CLI already installed."
+}
+
+# 1b. OpenCode Desktop (Windows via winget)
+if (Get-Command winget -ErrorAction SilentlyContinue) {
+    $hasDesktop = (winget list --id Anomaly.OpenCode.Desktop -e --accept-source-agreements 2>$null) -match "Anomaly\.OpenCode\.Desktop"
+    if (-not $hasDesktop) {
+        Write-Host "[chezmoi] Installing OpenCode Desktop via winget..."
+        winget install --id Anomaly.OpenCode.Desktop -e --accept-source-agreements --accept-package-agreements
+    } else {
+        Write-Host "[chezmoi] OpenCode Desktop already installed."
+    }
 }
 
 # 2. Herdr
