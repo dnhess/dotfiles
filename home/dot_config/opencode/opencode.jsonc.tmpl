@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Keep opt-in worktrees organized inside each repo when you choose to spawn one
+  "worktree": {
+    "directory": ".worktrees"
+  }
+{{- if .enable_graphiti }},
+
+  // Shared temporal memory via Graphiti MCP (enabled via chezmoi profile)
+  "mcp": {
+    "graphiti": {
+      "type": "remote",
+      "url": {{ .graphiti_url | quote }},
+      "enabled": true
+    }
+  }
+{{- end }}
+}

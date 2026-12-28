@@ -1,0 +1,83 @@
+$ErrorActionPreference = "Stop"
+
+{{- if not .auto_install }}
+Write-Host "[chezmoi] auto_install is disabled for this machine ({{ .profile }} profile). Skipping tool downloads."
+exit 0
+{{- else }}
+
+Write-Host "[chezmoi] Checking required agent tools ({{ .profile }} profile)..."
+
+# 1. OpenCode 2 (Windows uses npm @opencode/cli or standalone binary)
+if (-not (Get-Command opencode -ErrorAction SilentlyContinue)) {
+    if (Get-Command npm -ErrorAction SilentlyContinue) {
+        Write-Host "[chezmoi] Installing OpenCode 2 via npm (@opencode/cli)..."
+        npm install -g @opencode/cli
+    } else {
+        Write-Warning "[chezmoi] OpenCode 2 not found and npm is not installed. Install Node.js or download the standalone Windows binary from https://opencode.ai/docs/"
+    }
+} else {
+    Write-Host "[chezmoi] OpenCode already installed."
+}
+
+# 2. Herdr
+if (-not (Get-Command herdr -ErrorAction SilentlyContinue)) {
+    Write-Host "[chezmoi] Installing Herdr..."
+    powershell -ExecutionPolicy Bypass -c "irm https://herdr.dev/install.ps1 | iex"
+} else {
+    Write-Host "[chezmoi] Herdr already installed."
+}
+
+# 3. Claude Code
+if (-not (Get-Command claude -ErrorAction SilentlyContinue)) {
+    Write-Host "[chezmoi] Installing Claude Code..."
+    powershell -ExecutionPolicy Bypass -c "irm https://claude.ai/install.ps1 | iex"
+} else {
+    Write-Host "[chezmoi] Claude Code already installed."
+}
+
+# 4. OpenAI Codex CLI
+if (-not (Get-Command codex -ErrorAction SilentlyContinue)) {
+    Write-Host "[chezmoi] Installing OpenAI Codex CLI..."
+    powershell -ExecutionPolicy Bypass -c "irm https://chatgpt.com/codex/install.ps1 | iex"
+} else {
+    Write-Host "[chezmoi] Codex CLI already installed."
+}
+
+# 5. Gemini CLI
+if (-not (Get-Command gemini -ErrorAction SilentlyContinue)) {
+    if (Get-Command npm -ErrorAction SilentlyContinue) {
+        Write-Host "[chezmoi] Installing Gemini CLI via npm..."
+        npm install -g @google/gemini-cli
+    } else {
+        Write-Warning "[chezmoi] Gemini CLI not found and npm is not installed. Install Node.js, then run: npm install -g @google/gemini-cli"
+    }
+} else {
+    Write-Host "[chezmoi] Gemini CLI already installed."
+}
+
+{{- if eq .profile "personal" }}
+# 6. Tailscale (personal profile only — never auto-installed on work machines)
+if (-not (Get-Command tailscale -ErrorAction SilentlyContinue)) {
+    if (Get-Command winget -ErrorAction SilentlyContinue) {
+        Write-Host "[chezmoi] Installing Tailscale via winget..."
+        winget install --id Tailscale.Tailscale -e --accept-source-agreements --accept-package-agreements
+    } else {
+        Write-Warning "[chezmoi] Tailscale not found. Download from https://tailscale.com/download/windows"
+    }
+} else {
+    Write-Host "[chezmoi] Tailscale already installed."
+}
+{{- end }}
+
+# 7. Wire up native Herdr agent status integrations
+if (Get-Command herdr -ErrorAction SilentlyContinue) {
+    foreach ($agent in @("opencode", "claude", "codex")) {
+        if (Get-Command $agent -ErrorAction SilentlyContinue) {
+            Write-Host "[chezmoi] Wiring Herdr native integration for $agent..."
+            try { herdr integration install $agent | Out-Null } catch {}
+        }
+    }
+}
+
+Write-Host "[chezmoi] Tool bootstrap complete!"
+{{- end }}

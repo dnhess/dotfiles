@@ -1,0 +1,60 @@
+# dotfiles
+
+Cross-platform (`macOS`, `Linux`, `Windows`) dotfiles managed with [`chezmoi`](https://www.chezmoi.io/) for a unified multi-agent AI workflow across **OpenCode 2**, **Herdr**, **Claude Code**, **Codex CLI**, and **Gemini CLI**.
+
+Designed to stay **100% public-safe**: zero secrets, API keys, hostnames, or company-specific details are committed to this repository. Machine-specific differences are handled via interactive `chezmoi` prompts (`personal` vs. `work` profile) and an untracked `~/.config/dotfiles-local/` folder.
+
+## Quick Bootstrap (Any New Machine)
+
+### macOS / Linux (including GCP VM)
+```sh
+sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply dnhess/dotfiles
+```
+
+### Windows (PowerShell)
+```powershell
+winget install twpayne.chezmoi
+chezmoi init --apply dnhess/dotfiles
+```
+
+> **Tip for Work Machines:** Because this repo is public and contains no secrets, you can run `chezmoi init --apply` on a work machine without authenticating your personal GitHub account. Select `work` when prompted—`auto_install` defaults to `false` on work profiles, and **Tailscale** is strictly skipped on `work` profiles even if you opt in to auto-installing CLIs.
+
+## What Gets Automated
+
+### 1. Automatic Tool Installation (`run_once_before_` scripts)
+When you opt in to `auto_install` during `chezmoi init`, `chezmoi` checks for missing binaries and installs them before applying configs:
+* **OpenCode 2:** `curl -fsSL https://opencode.ai/v2/install | bash` (macOS/Linux) or `npm install -g @opencode/cli` (Windows).
+* **Herdr:** `curl -fsSL https://herdr.dev/install.sh | sh` (macOS/Linux) or `irm https://herdr.dev/install.ps1 | iex` (Windows).
+* **Claude Code:** `curl -fsSL https://claude.ai/install.sh | bash` (macOS/Linux) or `irm https://claude.ai/install.ps1 | iex` (Windows).
+* **OpenAI Codex CLI:** `curl -fsSL https://chatgpt.com/codex/install.sh | sh` (macOS/Linux) or `irm https://chatgpt.com/codex/install.ps1 | iex` (Windows).
+* **Gemini CLI:** `brew install gemini-cli` (macOS/Linux if Homebrew is present) or `npm install -g @google/gemini-cli` (Linux/Windows).
+* **Tailscale (`personal` profile only):** `curl -fsSL https://tailscale.com/install.sh | sh` (Linux), `brew install --cask tailscale` (macOS), or `winget install --id Tailscale.Tailscale` (Windows).
+* **Herdr Native Integrations:** Automatically runs `herdr integration install` for detected agents (`opencode`, `claude`, `codex`) so sidebar status reporting works natively.
+
+### 2. Managed Configurations
+
+| Tool | Target Path | Behavior |
+| :--- | :--- | :--- |
+| **OpenCode (Core)** | `~/.config/opencode/opencode.jsonc` | Opt-in worktrees (`.worktrees/`). Enables Graphiti MCP only when selected during init. |
+| **OpenCode (CLI)** | `~/.config/opencode/cli.json` | Clean v2 CLI schema baseline. |
+| **Herdr** | `~/.config/herdr/config.toml` | Starter config (`auto_create = false` for opt-in worktrees). |
+| **Global Instructions** | `~/.config/opencode/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` | All rendered from one master template (`home/.chezmoitemplates/AGENTS.md.tmpl`). |
+| **Shared Skills** | `~/.agents/skills/smart-worktree/SKILL.md` | Opt-in worktree policy skill (in-place by default; worktree only on conflict). |
+| **Local Overrides** | `~/.config/dotfiles-local/` | Untracked folder for machine-local env vars, API keys, or corporate gateway URLs. |
+
+## First-Time Publishing (From This Zip)
+
+Run the included publish script to initialize Git, run a quick secret check, and push to a new **public** GitHub repo via `gh`:
+
+* **macOS / Linux:** `./scripts/publish.sh` (or `./scripts/publish.sh my-dotfiles`)
+* **Windows (PowerShell):** `./scripts/publish.ps1` (or `./scripts/publish.ps1 -RepoName my-dotfiles`)
+
+## Day-to-Day Commands
+
+```sh
+chezmoi diff        # Preview changes before applying
+chezmoi apply       # Apply templates to $HOME
+chezmoi update      # Pull latest from GitHub and apply
+chezmoi edit FILE   # Edit a managed template directly
+chezmoi init        # Re-run profile/install prompts on this machine
+```

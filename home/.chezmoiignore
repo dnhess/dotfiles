@@ -1,0 +1,9 @@
+README.md
+LICENSE
+{{- if eq .chezmoi.os "windows" }}
+run_once_before_10-install-tools.sh
+run_onchange_after_20-install-agent-tools.sh
+{{- else }}
+run_once_before_10-install-tools.ps1
+run_onchange_after_20-install-agent-tools.ps1
+{{- end }}

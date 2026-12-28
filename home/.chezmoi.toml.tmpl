@@ -1,0 +1,22 @@
+{{- $profiles := list "personal" "work" -}}
+{{- $profile := promptChoiceOnce . "profile" "Select machine profile" $profiles "personal" -}}
+
+{{- $auto_install_default := eq $profile "personal" -}}
+{{- $auto_install := promptBoolOnce . "auto_install" "Automatically install missing tools (OpenCode 2, Herdr, Claude Code, Codex, Gemini CLI)" $auto_install_default -}}
+
+{{- $enable_graphiti := false -}}
+{{- $graphiti_url := "http://127.0.0.1:8000/mcp/" -}}
+{{- if eq $profile "personal" -}}
+{{- $enable_graphiti = promptBoolOnce . "enable_graphiti" "Enable Graphiti MCP memory server on this machine" true -}}
+{{- if $enable_graphiti -}}
+{{- $graphiti_url = promptStringOnce . "graphiti_url" "Graphiti MCP endpoint URL" "http://127.0.0.1:8000/mcp/" -}}
+{{- end -}}
+{{- else -}}
+{{- $enable_graphiti = promptBoolOnce . "enable_graphiti" "Enable localhost-only Graphiti MCP (corporate API gateway required)" false -}}
+{{- end -}}
+
+[data]
+    profile = {{ $profile | quote }}
+    auto_install = {{ $auto_install }}
+    enable_graphiti = {{ $enable_graphiti }}
+    graphiti_url = {{ $graphiti_url | quote }}

@@ -1,0 +1,27 @@
+# Global Agent Instructions ({{ .profile | upper }} Profile)
+
+## Core Workflow Rules
+1. **Opt-In Git Worktrees:** Work in-place in the current working tree by default. Only create an isolated git worktree (`.worktrees/<task-name>`) when the working tree has unrelated dirty changes or another active agent thread is editing overlapping files.
+2. **Thread & Token Guardrail:** Before spawning more than 2 parallel background subagents, summarize the planned split and ask for confirmation.
+3. **Code vs. Memory Retrieval:**
+   - Use native code search (`ripgrep`, LSP, AST search) for codebase navigation rather than relying on vector RAG.
+   - Append major architectural decisions, invariants, and gotchas to `DECISIONS.md` (or `MEMORY.md` if present in the repo) when wrapping up substantial tasks.
+4. **Concise, Direct Output:** Lead with actionable results, exact file paths, and commands. Verify builds and tests before claiming completion.
+
+{{- if eq .profile "work" }}
+
+## Work Security & Compliance Boundary
+- **Zero Personal Egress:** Never route proprietary code, internal URLs, logs, or tokens through personal cloud VMs, personal Tailscale nodes, or consumer/unpaid pilot endpoints.
+- **Approved Gateways Only:** Use only company-approved models, enterprise API keys, or localhost-bound (`127.0.0.1`) tooling.
+{{- else }}
+
+## Personal Environment Notes
+- Long-running background tasks can run on the always-on GCP VM over Tailscale.
+- Keep secrets, API keys, and tokens in `~/.config/dotfiles-local/`—never commit them to dotfiles or public repositories.
+{{- end }}
+{{- if .enable_graphiti }}
+
+## Shared Temporal Memory (Graphiti MCP)
+- Query the Graphiti MCP server for cross-session architectural decisions and project context when starting non-trivial tasks.
+- Record superseded decisions explicitly so stale patterns are invalidated.
+{{- end }}

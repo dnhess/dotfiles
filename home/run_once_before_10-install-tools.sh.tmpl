@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+{{- if not .auto_install }}
+echo "[chezmoi] auto_install is disabled for this machine ({{ .profile }} profile). Skipping tool downloads."
+exit 0
+{{- else }}
+
+echo "[chezmoi] Checking required agent tools ({{ .profile }} profile)..."
+
+# Ensure common user bin paths are on PATH during bootstrap
+export PATH="$HOME/.opencode/bin:$HOME/.local/bin:$PATH"
+
+# 1. OpenCode 2
+if ! command -v opencode >/dev/null 2>&1; then
+  echo "[chezmoi] Installing OpenCode 2..."
+  curl -fsSL https://opencode.ai/v2/install | bash
+else
+  echo "[chezmoi] OpenCode already installed: $(opencode --version 2>/dev/null || echo 'found')"
+fi
+
+# 2. Herdr
+if ! command -v herdr >/dev/null 2>&1; then
+  echo "[chezmoi] Installing Herdr..."
+  curl -fsSL https://herdr.dev/install.sh | sh
+else
+  echo "[chezmoi] Herdr already installed: $(herdr --version 2>/dev/null || echo 'found')"
+fi
+
+# 3. Claude Code
+if ! command -v claude >/dev/null 2>&1; then
+  echo "[chezmoi] Installing Claude Code..."
+  curl -fsSL https://claude.ai/install.sh | bash
+else
+  echo "[chezmoi] Claude Code already installed: $(claude --version 2>/dev/null || echo 'found')"
+fi
+
+# 4. OpenAI Codex CLI
+if ! command -v codex >/dev/null 2>&1; then
+  echo "[chezmoi] Installing OpenAI Codex CLI..."
+  curl -fsSL https://chatgpt.com/codex/install.sh | sh
+else
+  echo "[chezmoi] Codex CLI already installed: $(codex --version 2>/dev/null || echo 'found')"
+fi
+
+# 5. Gemini CLI
+if ! command -v gemini >/dev/null 2>&1; then
+  if command -v brew >/dev/null 2>&1; then
+    echo "[chezmoi] Installing Gemini CLI via Homebrew..."
+    brew install gemini-cli
+  elif command -v npm >/dev/null 2>&1; then
+    echo "[chezmoi] Installing Gemini CLI via npm..."
+    npm install -g @google/gemini-cli
+  else
+    echo "[chezmoi] WARNING: Gemini CLI not found and neither brew nor npm is installed. Install Node.js or Homebrew, then run: npm install -g @google/gemini-cli"
+  fi
+else
+  echo "[chezmoi] Gemini CLI already installed: $(gemini --version 2>/dev/null || echo 'found')"
+fi
+
+{{- if eq .profile "personal" }}
+# 6. Tailscale (personal profile only — never auto-installed on work machines)
+if ! command -v tailscale >/dev/null 2>&1; then
+  if [ "$(uname -s)" = "Darwin" ]; then
+    if command -v brew >/dev/null 2>&1; then
+      echo "[chezmoi] Installing Tailscale (macOS) via Homebrew..."
+      brew install --cask tailscale
+    else
+      echo "[chezmoi] WARNING: Tailscale not found. Install from https://tailscale.com/download/mac"
+    fi
+  else
+    echo "[chezmoi] Installing Tailscale (Linux)..."
+    curl -fsSL https://tailscale.com/install.sh | sh
+  fi
+else
+  echo "[chezmoi] Tailscale already installed."
+fi
+{{- end }}
+
+# 7. Wire up native Herdr agent status integrations if Herdr is available
+if command -v herdr >/dev/null 2>&1; then
+  for agent in opencode claude codex; do
+    if command -v "$agent" >/dev/null 2>&1; then
+      echo "[chezmoi] Wiring Herdr native integration for $agent..."
+      herdr integration install "$agent" >/dev/null 2>&1 || true
+    fi
+  done
+fi
+
+echo "[chezmoi] Tool bootstrap complete!"
+{{- end }}

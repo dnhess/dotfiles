@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+{{- if not .auto_install }}
+exit 0
+{{- else }}
+OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
+ARCH="$(uname -m)"
+case "$ARCH" in
+  x86_64|amd64) ARCH="amd64" ;;
+  arm64|aarch64) ARCH="arm64" ;;
+  *) echo "[chezmoi] Unsupported arch $ARCH for agent-tools prebuilt binary"; exit 0 ;;
+esac
+
+mkdir -p "$HOME/.local/bin"
+URL="https://github.com/dnhess/agent-tools/releases/latest/download/agent-tools-${OS}-${ARCH}.tar.gz"
+TMP_TAR="$(mktemp)"
+if curl -fsSL "$URL" -o "$TMP_TAR" 2>/dev/null; then
+  tar -xzf "$TMP_TAR" -C "$HOME/.local/bin"
+  chmod +x "$HOME/.local/bin/smart-worktree" "$HOME/.local/bin/acp-router" 2>/dev/null || true
+  echo "[chezmoi] Installed smart-worktree and acp-router to ~/.local/bin"
+else
+  echo "[chezmoi] No prebuilt release found yet at $URL (GitHub Actions may still be building v0.1.0)."
+fi
+rm -f "$TMP_TAR"
+{{- end }}

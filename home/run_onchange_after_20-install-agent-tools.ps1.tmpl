@@ -1,0 +1,18 @@
+$ErrorActionPreference = "SilentlyContinue"
+{{- if not .auto_install }}
+exit 0
+{{- else }}
+$BinDir = Join-Path $HOME ".local\bin"
+New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
+$Url = "https://github.com/dnhess/agent-tools/releases/latest/download/agent-tools-windows-amd64.zip"
+$TmpZip = Join-Path $env:TEMP "agent-tools-windows-amd64.zip"
+try {
+    Invoke-WebRequest -Uri $Url -OutFile $TmpZip -UseBasicParsing
+    Expand-Archive -Path $TmpZip -DestinationPath $BinDir -Force
+    Write-Host "[chezmoi] Installed smart-worktree.exe and acp-router.exe to $BinDir"
+} catch {
+    Write-Host "[chezmoi] No prebuilt Windows release found yet at $Url (GitHub Actions may still be building v0.1.0)."
+} finally {
+    Remove-Item $TmpZip -ErrorAction SilentlyContinue
+}
+{{- end }}

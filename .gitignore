@@ -1,0 +1,20 @@
+# OS & Editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Never commit secrets, env files, or local machine overrides
+.env
+.env.*
+*.key
+*.pem
+*.age-key
+*secret*
+*token*
+*credentials*
+auth.json
+mcp-auth.json
+dotfiles-local/
