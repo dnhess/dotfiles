@@ -1,8 +1,1 @@
-{{- template "AGENTS.md.tmpl" . }}
-
-## Codex-Specific Notes
-- Prefer delegating standard implementation to lightweight/low-reasoning worker profiles and deep thinking (hard bugs, architecture, reverse-engineering analysis, plan critique) to high-reasoning read-only profiles.
-- Specs must stand alone because delegated workers see none of the parent conversation; include applicable repo rules.
-- Before opening a PR, run `/codex:review` (or `/codex:adversarial-review` for risky changes); `/codex:rescue` is optional for ad-hoc handoffs.
-- Don't enable the Codex plugin's Stop-hook review gate unless asked.
-- Direct CLI equivalents: `codex exec --profile astra-low` / `--profile astra-high`.
+{{- template "AGENTS.md.tmpl" . -}}
