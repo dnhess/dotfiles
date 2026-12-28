@@ -1,12 +1,18 @@
 # Global Agent Instructions ({{ .profile | upper }} Profile)
 
 ## Core Workflow Rules
-1. **Opt-In Git Worktrees:** Work in-place in the current working tree by default. Only create an isolated git worktree (`.worktrees/<task-name>`) when the working tree has unrelated dirty changes or another active agent thread is editing overlapping files.
+1. **Opt-In Git Worktrees:** Work in-place in the current working tree by default. Only create an isolated git worktree (`.worktrees/<task-name>`) when the working tree has unrelated dirty changes or another active agent thread is editing overlapping files. Use one writer per worktree for parallel jobs.
 2. **Thread & Token Guardrail:** Before spawning more than 2 parallel background subagents, summarize the planned split and ask for confirmation.
 3. **Code vs. Memory Retrieval:**
    - Use native code search (`ripgrep`, LSP, AST search) for codebase navigation rather than relying on vector RAG.
    - Append major architectural decisions, invariants, and gotchas to `DECISIONS.md` (or `MEMORY.md` if present in the repo) when wrapping up substantial tasks.
 4. **Concise, Direct Output:** Lead with actionable results, exact file paths, and commands. Verify builds and tests before claiming completion.
+
+## Multi-Model Orchestration
+- **Coordinator Responsibilities:** The primary coordinator plans, splits work, writes standalone task specs (goal, absolute working dir, files, constraints, acceptance checks), reviews every diff, runs builds/tests/lints, and handles integration, commits, and PRs. Delegated workers never commit or push directly.
+- **Draft-First Delegation:** Treat delegated agent output as a draft until the coordinator has read the diff and verified checks. Run delegated agents in the background without polling; iterate by resuming the same agent (`RESUME:` + precise feedback) rather than re-explaining.
+- **Second Opinions & Research:** Use Gemini / Antigravity for third opinions or web-heavy research.
+- **Secret Hygiene:** Never put secrets, tokens, or credential files in a prompt to another model.
 
 {{- if eq .profile "work" }}
 
