@@ -100,9 +100,21 @@ if (-not (Get-Command tailscale -ErrorAction SilentlyContinue)) {
 }
 {{- end }}
 
+# 7. RTK (Rust Token Killer — CLI output compressor for coding agents)
+if (-not (Get-Command rtk -ErrorAction SilentlyContinue)) {
+    if (Get-Command winget -ErrorAction SilentlyContinue) {
+        Write-Host "[chezmoi] Installing RTK via winget..."
+        winget install --id rtk-ai.rtk -e --accept-source-agreements --accept-package-agreements
+    } else {
+        Write-Warning "[chezmoi] RTK not found. Install from https://github.com/rtk-ai/rtk"
+    }
+} else {
+    Write-Host "[chezmoi] RTK already installed."
+}
+
 Refresh-SessionPath
 
-# 7. Wire up native Herdr agent status integrations
+# 8. Wire up native Herdr agent status integrations
 if (Get-Command herdr -ErrorAction SilentlyContinue) {
     foreach ($agent in @("opencode", "claude", "codex")) {
         if (Get-Command $agent -ErrorAction SilentlyContinue) {
@@ -110,6 +122,13 @@ if (Get-Command herdr -ErrorAction SilentlyContinue) {
             try { herdr integration install $agent | Out-Null } catch {}
         }
     }
+}
+
+# 9. Wire up RTK hooks (hook-only so chezmoi-managed AGENTS.md/CLAUDE.md stay clean)
+if (Get-Command rtk -ErrorAction SilentlyContinue) {
+    Write-Host "[chezmoi] Wiring RTK hooks for Claude Code, OpenCode, and Gemini CLI..."
+    try { rtk init -g --opencode --hook-only --auto-patch | Out-Null } catch {}
+    try { rtk init -g --gemini --hook-only --auto-patch | Out-Null } catch {}
 }
 
 Write-Host "[chezmoi] Tool bootstrap complete!"

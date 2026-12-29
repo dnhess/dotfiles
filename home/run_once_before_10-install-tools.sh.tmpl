@@ -82,7 +82,20 @@ else
 fi
 {{- end }}
 
-# 7. Wire up native Herdr agent status integrations if Herdr is available
+# 7. RTK (Rust Token Killer — CLI output compressor for coding agents)
+if ! command -v rtk >/dev/null 2>&1; then
+  if command -v brew >/dev/null 2>&1; then
+    echo "[chezmoi] Installing RTK via Homebrew..."
+    brew install rtk
+  else
+    echo "[chezmoi] Installing RTK..."
+    curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh
+  fi
+else
+  echo "[chezmoi] RTK already installed: $(rtk --version 2>/dev/null || echo 'found')"
+fi
+
+# 8. Wire up native Herdr agent status integrations if Herdr is available
 if command -v herdr >/dev/null 2>&1; then
   for agent in opencode claude codex; do
     if command -v "$agent" >/dev/null 2>&1; then
@@ -90,6 +103,13 @@ if command -v herdr >/dev/null 2>&1; then
       herdr integration install "$agent" >/dev/null 2>&1 || true
     fi
   done
+fi
+
+# 9. Wire up RTK hooks (hook-only so chezmoi-managed AGENTS.md/CLAUDE.md stay clean)
+if command -v rtk >/dev/null 2>&1; then
+  echo "[chezmoi] Wiring RTK hooks for Claude Code, OpenCode, and Gemini CLI..."
+  rtk init -g --opencode --hook-only --auto-patch >/dev/null 2>&1 || true
+  rtk init -g --gemini --hook-only --auto-patch >/dev/null 2>&1 || true
 fi
 
 echo "[chezmoi] Tool bootstrap complete!"

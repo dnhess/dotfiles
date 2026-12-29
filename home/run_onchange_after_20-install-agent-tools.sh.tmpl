@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# agent-tools release: v0.2.0
 set -euo pipefail
 {{- if not .auto_install }}
 exit 0
@@ -16,10 +17,10 @@ URL="https://github.com/dnhess/agent-tools/releases/latest/download/agent-tools-
 TMP_TAR="$(mktemp)"
 if curl -fsSL "$URL" -o "$TMP_TAR" 2>/dev/null; then
   tar -xzf "$TMP_TAR" -C "$HOME/.local/bin"
-  chmod +x "$HOME/.local/bin/smart-worktree" "$HOME/.local/bin/acp-router" 2>/dev/null || true
-  echo "[chezmoi] Installed smart-worktree and acp-router to ~/.local/bin"
+  chmod +x "$HOME/.local/bin/smart-worktree" "$HOME/.local/bin/acp-router" "$HOME/.local/bin/agent-mem" "$HOME/.local/bin/agent-doctor" "$HOME/.local/bin/agent-overnight" 2>/dev/null || true
+  echo "[chezmoi] Installed agent-tools (smart-worktree, acp-router, agent-mem, agent-doctor, agent-overnight) to ~/.local/bin"
 else
-  echo "[chezmoi] No prebuilt release found yet at $URL (GitHub Actions may still be building v0.1.0)."
+  echo "[chezmoi] No prebuilt release found yet at $URL (GitHub Actions may still be building)."
 fi
 rm -f "$TMP_TAR"
 {{- end }}

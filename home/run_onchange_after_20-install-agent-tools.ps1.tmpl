@@ -1,3 +1,4 @@
+# agent-tools release: v0.2.0
 $ErrorActionPreference = "SilentlyContinue"
 {{- if not .auto_install }}
 exit 0
@@ -9,14 +10,14 @@ $TmpZip = Join-Path $env:TEMP "agent-tools-windows-amd64.zip"
 try {
     Invoke-WebRequest -Uri $Url -OutFile $TmpZip -UseBasicParsing
     Expand-Archive -Path $TmpZip -DestinationPath $BinDir -Force
-    Write-Host "[chezmoi] Installed smart-worktree.exe and acp-router.exe to $BinDir"
+    Write-Host "[chezmoi] Installed agent-tools (smart-worktree, acp-router, agent-mem, agent-doctor, agent-overnight) to $BinDir"
     $userPath = [System.Environment]::GetEnvironmentVariable("Path", "User")
     if ($userPath -notlike "*$BinDir*") {
         [System.Environment]::SetEnvironmentVariable("Path", "$userPath;$BinDir", "User")
         Write-Host "[chezmoi] Added $BinDir to user PATH"
     }
 } catch {
-    Write-Host "[chezmoi] No prebuilt Windows release found yet at $Url (GitHub Actions may still be building v0.1.0)."
+    Write-Host "[chezmoi] No prebuilt Windows release found yet at $Url (GitHub Actions may still be building)."
 } finally {
     Remove-Item $TmpZip -ErrorAction SilentlyContinue
 }
