@@ -28,6 +28,7 @@
 {{- if .enable_graphiti }}
 
 ## Shared Temporal Memory (Graphiti MCP)
-- Query the Graphiti MCP server for cross-session architectural decisions and project context when starting non-trivial tasks.
-- Record superseded decisions explicitly so stale patterns are invalidated.
+- **Boundary (do not fight native memory):** Let tool-native memory (e.g. Claude Code auto-memory) handle routine local session notes. Use Graphiti **only** for cross-agent, cross-machine milestones: major architectural decisions, rejected alternatives, hard-won invariants, and explicit handoffs (e.g. desktop <-> VM/phone or Claude <-> OpenCode/Codex/Gemini).
+- **Scoping (`group_id`):** Always pass `group_id` as the lowercase repository directory name (e.g. `dotfiles`), or `global` for cross-repo preferences.
+- **Read / Write:** Query with `search_memory_facts` / `search_nodes` when starting non-trivial tasks or switching tools/machines. Write with `add_memory` at milestone wrap-ups or when asked, explicitly noting superseded decisions so stale patterns are invalidated.
 {{- end }}
