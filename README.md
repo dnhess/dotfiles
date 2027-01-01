@@ -64,7 +64,7 @@ The repo is also a plugin, so the same skills work in cloud agents and web chats
 * **Your Claude account (web chat, Claude Code, cloud sessions):** in [Customize → Plugins](https://claude.ai/customize/plugins), choose **Add marketplace**, enter `dnhess/dotfiles`, install `dnhess`, and turn on **Sync automatically**.
 * **Claude Code on one machine:** `/plugin install dnhess --marketplace dnhess/dotfiles`
 * **Grok Build or Cursor app, and its cloud agents:** in **Customize**, add a plugin **From GitHub Repository** and enter this repo's URL.
-* **Grok command line on one machine:** `grok plugin install dnhess/dotfiles#home/dot_agents`
+* **Grok command line on one machine:** `grok plugin install dnhess/dotfiles#home/dot_agents --trust`
 
 A plugin carries only the skills. The global instructions and `~/.config/agent-rules/` stay on machines set up with chezmoi.
 
