@@ -107,7 +107,11 @@ for profile in personal work; do
       apply --exclude=scripts 2> "$out/err" || { cat "$out/err"; bad "$profile (graphiti=$graphiti) profile does not render"; continue; }
     h="$out/home"
     diff -r home/dot_agents/skills "$h/.agents/skills" > /dev/null || bad "$profile (graphiti=$graphiti): ~/.agents/skills differs from source"
-    diff -r home/dot_agents/skills "$h/.claude/skills" > /dev/null || bad "$profile (graphiti=$graphiti): ~/.claude/skills differs from source"
+    if [ "$profile" = work ]; then
+      diff -r home/dot_agents/skills "$h/.claude/skills" > /dev/null || bad "$profile (graphiti=$graphiti): ~/.claude/skills differs from source"
+    else
+      [ ! -e "$h/.claude/skills" ] || bad "$profile (graphiti=$graphiti): ~/.claude/skills is copied, so Claude lists every skill twice. Ignore it in home/.chezmoiignore"
+    fi
     for f in .codex/AGENTS.md .gemini/GEMINI.md .config/opencode/AGENTS.md; do
       cmp -s "$h/.claude/CLAUDE.md" "$h/$f" || bad "$profile (graphiti=$graphiti): $f differs from CLAUDE.md"
     done
