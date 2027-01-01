@@ -39,8 +39,8 @@ When you opt in to `auto_install` during `chezmoi init`, `chezmoi` checks for mi
 | **OpenCode (CLI)** | `~/.config/opencode/cli.json` | Clean v2 CLI schema baseline. |
 | **Herdr** | `~/.config/herdr/config.toml` | Starter config (`auto_create = false` for opt-in worktrees). |
 | **Global Instructions** | `~/.config/opencode/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` | All rendered from one master template (`home/.chezmoitemplates/AGENTS.md.tmpl`). |
-| **Shared Skills** | `~/.agents/skills/`, `~/.claude/skills/` | One source in `home/dot_agents/skills/`. Codex, Gemini CLI and Grok read the first folder; Claude Code reads the second, which is rendered from the same files. |
-| **Your Principles** | `~/.config/agent-rules/` | Untracked. Your `design-principles.md` and `empirical-research.md`, read by the `decide` skill. Run `interview-me` on each machine to write them. Goals belong to one project, so `project-goals.md` goes in that repo's `docs/agents/`. |
+| **Shared Skills** | `~/.agents/skills/`, `~/.claude/skills/` | One source in `home/dot_agents/skills/`. OpenCode 2, Codex, Gemini CLI, and Grok read `~/.agents/skills/`; Claude Code reads `~/.claude/skills/`, which is rendered from the same files. |
+| **Your Principles** | `~/.config/agent-rules/` | Untracked. `design-principles.md` and `empirical-research.md` live here (with optional repo-specific technical additions in `docs/agents/`), read by `decide` and `empirical-research`. Run `interview-me` on each machine to write them. `project-goals.md` lives only in `<repo>/docs/agents/`. |
 | **Local Overrides** | `~/.config/dotfiles-local/` | Untracked folder for machine-local env vars, API keys, or corporate gateway URLs. |
 
 ## Skills
@@ -48,6 +48,7 @@ When you opt in to `auto_install` during `chezmoi init`, `chezmoi` checks for mi
 | Skill | What it does |
 | :--- | :--- |
 | `decide` | Settles a choice from your written principles and goals before asking you. |
+| `empirical-research` | Tests a new idea, dependency, or architectural bet with a small falsifiable spike before building it. |
 | `interview-me` | Asks you questions and writes those files. Runs only when you ask. |
 | `prove-it` | Runs the change for real before calling it done. |
 | `independent-review` | Gets a review from an agent that didn't write the change. |

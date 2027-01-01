@@ -1,6 +1,6 @@
 ---
 name: independent-review
-description: Have a fresh agent, on a different model where possible, review a change its author can't judge fairly. Use when the user asks for an independent or second review, or before merging a change that touches data, security, money, concurrency or other people's work.
+description: Have a fresh agent on a different model review a code diff and reproduce bugs by running tests in a throwaway worktree. Use when the user asks for an independent code review or before merging changes that touch data, security, money, concurrency, or shared code. Not for brainstorming or design debates.
 ---
 
 # Independent review
@@ -10,13 +10,23 @@ The author of a change tends to like it. The reviewer must be someone else: a ne
 ## Set up
 
 1. **Check what may see this code.** Use only tools the user's instructions allow. On a work machine, both the tool and the account it's signed in to must be company-approved. If you can't confirm both, use a fresh subagent in the tool you're already running.
-2. **Make a throwaway git worktree** so the reviewer can run the change without touching your copy. A new worktree holds only committed work, so copy in the uncommitted changes, and untracked files only if they belong to the change. Pick those by name. Leave out `.env` files, keys, logs and data. Check that the diff command lists every file you changed (a plain `git diff` leaves out new files), and that the tests run there.
+2. **Make a throwaway git worktree** with `git worktree add --detach <path> HEAD` so removing it never leaves a stale branch behind, and the reviewer can run the change without touching your copy.
+   - A new worktree holds only committed work. To mirror uncommitted changes cleanly (including tracked deletions and binary changes), run `git diff HEAD --binary | git -C <worktree> apply --allow-empty`, copy only the named untracked files that belong to the change (excluding `.env` files, keys, logs, and data), and run `git -C <worktree> add -N <untracked-files>` so `git diff` includes new files.
+   - Pick the diff command for the brief: `git diff <base>...HEAD` for committed branch changes (plus `git diff` if uncommitted edits were also applied), or `git diff HEAD` for uncommitted-only changes. Check that the diff lists every changed file and that tests run in `<worktree>`.
 3. **Choose the reviewer**, best first:
-   - another vendor's agent, started in the worktree. Left at their defaults, some can't run commands, so allow the test commands and nothing wider (`npm test` stands for this project's own):
-     - `claude -p --allowedTools "Bash(npm test*)"`
-     - `codex exec --sandbox workspace-write`
-     - `gemini -p --policy <file>`, with a policy file that allows the test commands
-     - `grok -p --sandbox <profile> --allow "Bash(npm test*)"`
+   - another vendor's agent, started in `<worktree>`. Allow reading the diff (`git diff`, `git status`) and running the project's test/repro commands (`npm test` stands for this project's own), confined by an OS sandbox wherever supported:
+     - **Codex:** `codex exec --sandbox workspace-write --ephemeral -C <worktree> "<brief>"`
+     - **Grok:** `grok --sandbox strict --cwd <worktree> --allow "Bash(git diff*)" --allow "Bash(git status*)" --allow "Bash(npm test*)" -p "<brief>"` (use `--sandbox workspace` if tests need `/tmp` or toolchains outside CWD)
+     - **Gemini CLI:** run inside `<worktree>`: `gemini --sandbox --policy <policy.toml> -p "<brief>"` (`-p` takes the prompt directly, so `--policy` goes before `-p`), with a policy file such as:
+       ```toml
+       [[rule]]
+       toolName = "run_shell_command"
+       commandPrefix = ["git diff", "git status", "npm test"]
+       decision = "allow"
+       priority = 100
+       ```
+     - **OpenCode:** run inside `<worktree>` with a different vendor's model: `opencode run --model <other-vendor/model> --archived "<brief>"` (never pass `--auto` unless externally sandboxed)
+     - **Claude Code:** run inside `<worktree>`: `claude -p --allowedTools "Read" "Grep" "Glob" "Bash(git diff*)" "Bash(git status*)" "Bash(npm test*)" "<brief>"` (`claude -p` has no built-in OS worktree sandbox flag, so scope `--allowedTools` tightly or prefer Codex, Grok, or Gemini when running untrusted repro commands)
    - another model from the same vendor
    - a fresh subagent on the same model; say in your report that the review was weaker for it
 4. **Let it run code inside the worktree only.** Never use a flag that turns off the sandbox or all permission checks. If the reviewer couldn't run anything, say so and don't count it as a passed review.

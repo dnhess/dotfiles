@@ -108,6 +108,7 @@ fi
 # 9. Wire up RTK hooks (hook-only so chezmoi-managed AGENTS.md/CLAUDE.md stay clean)
 if command -v rtk >/dev/null 2>&1; then
   echo "[chezmoi] Wiring RTK hooks for Claude Code, OpenCode, and Gemini CLI..."
+  rtk init -g --hook-only --auto-patch >/dev/null 2>&1 || true
   rtk init -g --opencode --hook-only --auto-patch >/dev/null 2>&1 || true
   rtk init -g --gemini --hook-only --auto-patch >/dev/null 2>&1 || true
 fi
