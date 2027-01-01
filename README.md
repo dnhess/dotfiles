@@ -39,8 +39,23 @@ When you opt in to `auto_install` during `chezmoi init`, `chezmoi` checks for mi
 | **OpenCode (CLI)** | `~/.config/opencode/cli.json` | Clean v2 CLI schema baseline. |
 | **Herdr** | `~/.config/herdr/config.toml` | Starter config (`auto_create = false` for opt-in worktrees). |
 | **Global Instructions** | `~/.config/opencode/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` | All rendered from one master template (`home/.chezmoitemplates/AGENTS.md.tmpl`). |
-| **Shared Skills** | `~/.agents/skills/smart-worktree/SKILL.md` | Opt-in worktree policy skill (in-place by default; worktree only on conflict). |
+| **Shared Skills** | `~/.agents/skills/`, `~/.claude/skills/` | One source in `home/dot_agents/skills/`. Codex, Gemini CLI and Grok read the first folder; Claude Code reads the second, which is rendered from the same files. |
+| **Your Principles** | `~/.config/agent-rules/` | Untracked. Your `design-principles.md` and `empirical-research.md`, read by the `decide` skill. Run `interview-me` on each machine to write them. Goals belong to one project, so `project-goals.md` goes in that repo's `docs/agents/`. |
 | **Local Overrides** | `~/.config/dotfiles-local/` | Untracked folder for machine-local env vars, API keys, or corporate gateway URLs. |
+
+## Skills
+
+| Skill | What it does |
+| :--- | :--- |
+| `decide` | Settles a choice from your written principles and goals before asking you. |
+| `interview-me` | Asks you questions and writes those files. Runs only when you ask. |
+| `prove-it` | Runs the change for real before calling it done. |
+| `independent-review` | Gets a review from an agent that didn't write the change. |
+| `rules-to-checks` | Turns written rules into tests, lint rules or hooks. |
+| `try-skill-edit` | Compares an old and new skill blind, and keeps the edit only if it wins. |
+| `smart-worktree` | Works in place unless there's a conflict. |
+
+To add a skill, create `home/dot_agents/skills/<name>/SKILL.md` and a matching one-line include in `home/dot_claude/skills/<name>/SKILL.md.tmpl`, then run `./scripts/check.sh`.
 
 ## First-Time Publishing (From This Zip)
 

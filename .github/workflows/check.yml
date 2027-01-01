@@ -1,0 +1,19 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install chezmoi
+        run: |
+          curl -fsSL https://github.com/twpayne/chezmoi/releases/download/v2.60.0/chezmoi_2.60.0_linux_amd64.tar.gz | tar -xz -C /usr/local/bin chezmoi
+      - run: ./scripts/check.sh
