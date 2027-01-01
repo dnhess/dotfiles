@@ -82,7 +82,7 @@ for profile in personal work; do
     h="$out/home"
     diff -r home/dot_agents/skills "$h/.agents/skills" > /dev/null || bad "$profile (graphiti=$graphiti): ~/.agents/skills differs from source"
     diff -r home/dot_agents/skills "$h/.claude/skills" > /dev/null || bad "$profile (graphiti=$graphiti): ~/.claude/skills differs from source"
-    for f in .codex/AGENTS.md .gemini/GEMINI.md .config/opencode/AGENTS.md; do
+    for f in .codex/AGENTS.md .gemini/GEMINI.md .grok/AGENTS.md .config/opencode/AGENTS.md; do
       cmp -s "$h/.claude/CLAUDE.md" "$h/$f" || bad "$profile (graphiti=$graphiti): $f differs from CLAUDE.md"
     done
     rules="$h/.claude/CLAUDE.md"
