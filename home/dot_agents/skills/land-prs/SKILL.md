@@ -23,7 +23,7 @@ If `git rev-parse --is-shallow-repository` says `true`, add `--unshallow` to tha
 List the PRs with `gh pr list --limit 1000 --json number,title,author,isDraft,isCrossRepository,baseRefName,headRefName,headRefOid,mergeable,updatedAt`. Read each change with `git fetch origin <head> && git diff --binary origin/<main>...<head>`. Keep `--binary`: some setups shorten a plain `git diff` or `gh pr diff`, and you'd miss most of a large change.
 
 **Leave alone**, and say why:
-- Someone may still be working on it: it's a draft, it was updated in the last hour, or its branch is locked or checked out somewhere (`git worktree list`, `smart-worktree status`). Don't push to it or merge it unless the user named that PR. Updates you made yourself don't count.
+- Someone may still be working on it: it's a draft, it was updated in the last hour, or its branch is locked or checked out somewhere (`git worktree list`, and `smart-worktree status` if it's installed). Don't push to it or merge it unless the user named that PR. Updates you made yourself don't count.
 - It has conflicts. Its builder resolves those.
 - Its base isn't `main`. Land the PR it builds on first.
 - It comes from a fork. Don't run its code on this machine.
@@ -33,7 +33,13 @@ List the PRs with `gh pr list --limit 1000 --json number,title,author,isDraft,is
 - It changes or deletes stored data, such as a migration.
 - It skips or deletes a test, relaxes a rule, or edits a CI workflow or permissions in any way.
 
-Look at the checks on `main` with `gh api repos/<owner>/<repo>/commits/<main>/check-runs`. Wait for any still running. If any fail, land only a PR that fixes it. If there is none, stop and say what fails.
+Look at the checks on `main`. This lists every one that hasn't passed, so no output means all is well:
+
+```sh
+gh api --paginate "repos/<owner>/<repo>/commits/<main>/check-runs?per_page=100" -q '.check_runs[] | select(.status != "completed" or (.conclusion | IN("success","neutral","skipped") | not)) | [.name, .status, .conclusion, .started_at] | @tsv'
+```
+
+If a check ran more than once, only its newest run counts. Wait for any still running. If any fail, land only a PR that fixes it. If there is none, stop and say what fails.
 
 If two PRs touch the same code, or one renames something another uses, decide the order now: first the one that leaves the least to redo.
 
