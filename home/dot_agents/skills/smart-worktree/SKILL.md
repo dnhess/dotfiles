@@ -7,6 +7,22 @@ description: Decide whether to work in place or in an isolated git worktree. Use
 
 Before starting a multi-file edit or spawning a background coding thread:
 
+## Prefer `smart-worktree` when installed
+
+Check with `command -v smart-worktree`. If available:
+
+1. Check repository and lock state with `smart-worktree status`.
+2. Acquire a folder and lock with `smart-worktree acquire --task <short-task-slug> --json`.
+   - It stays in place when the tree is clean (or holds only this task's work) and unlocked, and creates `.worktrees/<short-task-slug>` on a conflict.
+   - Add `--force-worktree` when you need a throwaway or strictly isolated worktree even if the main tree is clean.
+   - Pass `--pid <PID>` only for a long-lived runner process, never a short-lived shell command (whose PID exits right away and expires the lock).
+3. Release the lock when finished: `smart-worktree release --task <short-task-slug>` (pass the same `--pid` if you acquired with one).
+4. Clean up merged worktrees: preview with `smart-worktree cleanup --dry-run`, then run `smart-worktree cleanup`.
+
+## Fallback: raw `git worktree`
+
+If `smart-worktree` is not installed:
+
 1. Check repository state with `git status --porcelain` and `git worktree list`.
 2. **Stay in-place** if the working tree is clean (or only contains changes directly related to the current task) and no other active agent thread is editing overlapping files.
 3. **Create a worktree** only if:

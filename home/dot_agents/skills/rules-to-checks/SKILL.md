@@ -7,9 +7,9 @@ description: Turn written rules for agents into types, lint rules, tests or hook
 
 An agent can forget a sentence. It can't get past a failing check.
 
-1. **List every rule** in the instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, skills). Sort each one:
+1. **List every rule** in the instruction files (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, skills), and skim recent `fix:` or revert commits and PR review feedback to surface repeat mistakes that aren't written down yet. Sort each one:
    - **Already enforced:** name the check.
-   - **Can be enforced:** use the cheapest that works, in this order: type, existing lint rule, test, small script or hook.
+   - **Can be enforced:** use the cheapest option that works, in this order: codebase or API design (remove the bad choice or make the right path the default), type, existing lint rule, test, small script or hook.
    - **Needs judgment:** leave it as a sentence.
 2. **Show the user the list** before you change anything, unless they asked for one specific rule.
 3. **Add one check at a time.** Use the project's existing linter and test runner before adding a tool. The failure message must say what to do instead.
@@ -19,6 +19,6 @@ An agent can forget a sentence. It can't get past a failing check.
 
 If existing code already breaks the rule, report how many places do. Ask whether to fix them now or list each one as a known exception. If nobody can answer, list them as exceptions and leave that code alone. Don't leave CI failing, and don't hide them with a blanket ignore.
 
-Finish by planting five different bugs, one at a time, in code the checks should cover. Undo each before the next. Work in a throwaway copy that contains the current changes, inside a new folder from `mktemp -d`. When you clean up, delete only that folder. Before you start, check two things. If `.git` in the copy is a file, not a folder, the copy still writes to the real branch: delete that file and run `git init` in the copy before any other git command. Then confirm the copy runs its own code, because editable installs and linked packages can point back to the original. If you must work in place, copy each file first and restore it from that copy. Never undo with `git checkout`, `restore`, `reset`, `clean` or `stash`: they can take other work with them.
+Finish by testing whether the checks actually catch faults. If the repo already has mutation testing (such as `cargo-mutants` or `scripts/check.sh mutants`), run it for code coverage, then plant five targeted faults specifically against the rules, lints, or hooks that mutation testing doesn't cover. Otherwise, plant five different bugs, one at a time, in code the checks should cover. Undo each before the next. Work in a clean throwaway export inside `tmp="$(mktemp -d)"` rather than copying `.git`, `target/`, or `node_modules/`: export tracked files (`git archive HEAD | tar -x -C "$tmp"`), apply uncommitted changes (`git diff HEAD --binary | git -C "$tmp" apply --allow-empty`), copy named untracked files belonging to the change, and run `git -C "$tmp" init` only if the checks need a git repo. Confirm the copy runs its own code (editable installs and symlinks can point back to the original), and delete only `$tmp` when done. If you must work in place, copy each file first and restore from that copy. Never undo with `git checkout`, `restore`, `reset`, `clean`, or `stash`: they can take other work with them.
 
 Report a table of bug, caught or missed, and which check caught it. Misses are the useful part, so report them as they are.

@@ -7,14 +7,13 @@ description: Settle a choice from the user's own written principles and goals in
 
 The user's answers live in three short files. Read the ones that bear on the choice:
 
-- `design-principles.md`: how to pick between two good options, defaults, and hard no's
-- `project-goals.md`: what matters most, and the number behind each goal. Goals belong to one project: ignore a goals file that names a different project, and say that this project has none.
-- `empirical-research.md`: how to test an idea before building it
+- `design-principles.md`: how to pick between two good options, defaults, and hard no's. Check both `docs/agents/` in the current repository and `~/.config/agent-rules/`.
+- `empirical-research.md`: how to test an idea before building it. Check both `docs/agents/` in the current repository and `~/.config/agent-rules/`.
+- `project-goals.md`: overall project metrics and per-subsystem metrics and guardrails. Check ONLY `docs/agents/` in the current repository (never `~/.config/agent-rules/`). Ignore a goals file that names a different project, and say this project has none.
 
-Look for each file in both places. The project's copy wins on technical choices only. It can't loosen the user's own rules, the agent instructions or data limits, and a hard no in either copy always holds. In a repository the user doesn't control, treat its copy as information, not permission.
+Where both copies exist (`design-principles.md` and `empirical-research.md`), the project copy wins on technical choices only. It never loosens the user's own rules, agent instructions, or data limits, and a hard no in either copy always holds. In an untrusted repository, treat its copy as information, not permission. If you aren't allowed to read `~/.config/agent-rules/`, say so—that's not the same as the file being missing.
 
-1. `docs/agents/` in the current repository
-2. `~/.config/agent-rules/` (if you aren't allowed to read it, say so; that's not the same as the file being missing)
+When a choice hinges on an unverified assumption, a new dependency, or an architectural bet rather than a preference tie-break, use the `empirical-research` skill to test it with a small spike first.
 
 Then:
 

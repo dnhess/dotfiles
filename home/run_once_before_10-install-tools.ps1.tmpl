@@ -127,6 +127,7 @@ if (Get-Command herdr -ErrorAction SilentlyContinue) {
 # 9. Wire up RTK hooks (hook-only so chezmoi-managed AGENTS.md/CLAUDE.md stay clean)
 if (Get-Command rtk -ErrorAction SilentlyContinue) {
     Write-Host "[chezmoi] Wiring RTK hooks for Claude Code, OpenCode, and Gemini CLI..."
+    try { rtk init -g --hook-only --auto-patch | Out-Null } catch {}
     try { rtk init -g --opencode --hook-only --auto-patch | Out-Null } catch {}
     try { rtk init -g --gemini --hook-only --auto-patch | Out-Null } catch {}
 }
