@@ -88,7 +88,7 @@ for profile in personal work; do
     rules="$h/.claude/CLAUDE.md"
     if [ "$profile" = work ]; then
       grep -q 'Zero Personal Egress' "$rules" || bad "work (graphiti=$graphiti) rules lost the security boundary"
-      ! grep -qE 'GCP VM|Use Gemini' "$rules" || bad "work (graphiti=$graphiti) rules contain a personal-only instruction"
+      ! grep -qE 'home mini PC|Use Gemini' "$rules" || bad "work (graphiti=$graphiti) rules contain a personal-only instruction"
       if [ "$graphiti" = true ]; then
         grep -q 'Work limit:' "$rules" || bad "work (graphiti=true) rules missing Work limit"
       else
