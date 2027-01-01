@@ -40,7 +40,7 @@ When you opt in to `auto_install` during `chezmoi init`, `chezmoi` checks for mi
 | **Herdr** | `~/.config/herdr/config.toml` | Starter config (`auto_create = false` for opt-in worktrees). |
 | **Global Instructions** | `~/.config/opencode/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` | All rendered from one master template (`home/.chezmoitemplates/AGENTS.md.tmpl`). |
 | **Shared Skills** | `~/.agents/skills/`, `~/.claude/skills/` | One source in `home/dot_agents/skills/`. Codex, Gemini CLI and Grok read the first folder; Claude Code reads the second, which is rendered from the same files. |
-| **Your Principles** | `~/.config/agent-rules/` | Untracked. Your `design-principles.md`, `project-goals.md` and `empirical-research.md`, read by the `decide` skill. Run `interview-me` on each machine to write them. |
+| **Your Principles** | `~/.config/agent-rules/` | Untracked. Your `design-principles.md` and `empirical-research.md`, read by the `decide` skill. Run `interview-me` on each machine to write them. Goals belong to one project, so `project-goals.md` goes in that repo's `docs/agents/`. |
 | **Local Overrides** | `~/.config/dotfiles-local/` | Untracked folder for machine-local env vars, API keys, or corporate gateway URLs. |
 
 ## Skills

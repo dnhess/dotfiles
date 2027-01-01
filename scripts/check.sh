@@ -15,12 +15,18 @@ fi
 for dir in home/dot_agents/skills/*/; do
   name="$(basename "$dir")"; file="${dir}SKILL.md"
   [ "$(head -n1 "$file")" = "---" ] || bad "$file must start with ---"
+  awk 'NR>1 && /^---[[:space:]]*$/ {ok=1; exit} NR>1 && !/^[A-Za-z_-]+:/ && !/^[[:space:]]/ {exit} END {exit !ok}' "$file" || bad "$file: close the top section with ---, or Codex and Gemini drop the skill"
   [ "$(sed -n 's/^name: //p' "$file" | head -n1)" = "$name" ] || bad "$file: name must be $name"
   desc="$(sed -n 's/^description: //p' "$file" | head -n1)"
   [ -n "$desc" ] || bad "$file: add a description that says when to use it"
   [ "${#desc}" -le 1024 ] || bad "$file: description is over 1024 characters"
   [ -f "home/dot_claude/skills/$name/SKILL.md.tmpl" ] || bad "$name: add home/dot_claude/skills/$name/SKILL.md.tmpl so Claude Code sees it"
 done
+
+# Every skill the global rules name exists.
+while read -r name; do
+  [ -d "home/dot_agents/skills/$name" ] || bad "AGENTS.md.tmpl names a skill that doesn't exist: $name"
+done < <(grep -oE "(the|Use) \`[a-z]+(-[a-z]+)*\`( skill| before| when| only)" home/.chezmoitemplates/AGENTS.md.tmpl | sed 's/^[^`]*`//; s/`.*//' | sort -u)
 
 # Each profile renders, and every agent gets the same rules.
 for profile in personal work; do
