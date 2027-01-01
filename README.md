@@ -52,9 +52,21 @@ When you opt in to `auto_install` during `chezmoi init`, `chezmoi` checks for mi
 | `interview-me` | Asks you questions and writes those files. Runs only when you ask. |
 | `prove-it` | Runs the change for real before calling it done. |
 | `independent-review` | Gets a review from an agent that didn't write the change. |
+| `land-prs` | Merges finished pull requests one at a time, each with a verdict from an agent that didn't write it. |
 | `rules-to-checks` | Turns written rules into tests, lint rules or hooks. |
 | `try-skill-edit` | Compares an old and new skill blind, and keeps the edit only if it wins. |
 | `smart-worktree` | Works in place unless there's a conflict. |
+
+### Use them without chezmoi
+
+The repo is also a plugin, so the same skills work in cloud agents and web chats, where these dotfiles aren't installed:
+
+* **Your Claude account (web chat, Claude Code, cloud sessions):** in [Customize → Plugins](https://claude.ai/customize/plugins), choose **Add marketplace**, enter `dnhess/dotfiles`, install `dnhess`, and turn on **Sync automatically**.
+* **Claude Code on one machine:** `/plugin install dnhess --marketplace dnhess/dotfiles`
+* **Grok Build or Cursor app, and its cloud agents:** in **Customize**, add a plugin **From GitHub Repository** and enter this repo's URL.
+* **Grok command line on one machine:** `grok plugin install dnhess/dotfiles#home/dot_agents --trust`
+
+A plugin carries only the skills. The global instructions and `~/.config/agent-rules/` stay on machines set up with chezmoi.
 
 To add a skill, create `home/dot_agents/skills/<name>/SKILL.md` and a matching one-line include in `home/dot_claude/skills/<name>/SKILL.md.tmpl`, then run `./scripts/check.sh`.
 
