@@ -38,7 +38,7 @@ When you opt in to `auto_install` during `chezmoi init`, `chezmoi` checks for mi
 | **OpenCode (Core)** | `~/.config/opencode/opencode.jsonc` | Opt-in worktrees (`.worktrees/`). Enables Graphiti MCP only when selected during init. |
 | **OpenCode (CLI)** | `~/.config/opencode/cli.json` | Clean v2 CLI schema baseline. |
 | **Herdr** | `~/.config/herdr/config.toml` | Starter config (`auto_create = false` for opt-in worktrees). |
-| **Global Instructions** | `~/.config/opencode/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`, `~/.grok/AGENTS.md` | All rendered from one master template (`home/.chezmoitemplates/AGENTS.md.tmpl`). |
+| **Global Instructions** | `~/.config/opencode/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` | All rendered from one master template (`home/.chezmoitemplates/AGENTS.md.tmpl`). |
 | **Shared Skills** | `~/.agents/skills/`, `~/.claude/skills/` | One source in `home/dot_agents/skills/`. OpenCode 2, Codex, Gemini CLI, and Grok read `~/.agents/skills/`; Claude Code reads `~/.claude/skills/`, which is rendered from the same files. |
 | **Your Principles** | `~/.config/agent-rules/` | Untracked. `design-principles.md` and `empirical-research.md` live here (with optional repo-specific technical additions in `docs/agents/`), read by `decide` and `empirical-research`. Run `interview-me` on each machine to write them. `project-goals.md` lives only in `<repo>/docs/agents/`. |
 | **Local Overrides** | `~/.config/dotfiles-local/` | Untracked folder for machine-local env vars, API keys, or corporate gateway URLs. |
