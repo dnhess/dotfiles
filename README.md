@@ -52,6 +52,7 @@ When you opt in to `auto_install` during `chezmoi init`, `chezmoi` checks for mi
 | `interview-me` | Asks you questions and writes those files. Runs only when you ask. |
 | `prove-it` | Runs the change for real before calling it done. |
 | `independent-review` | Gets a review from an agent that didn't write the change. |
+| `land-prs` | Merges finished pull requests one at a time, each with a verdict from an agent that didn't write it. |
 | `rules-to-checks` | Turns written rules into tests, lint rules or hooks. |
 | `try-skill-edit` | Compares an old and new skill blind, and keeps the edit only if it wins. |
 | `smart-worktree` | Works in place unless there's a conflict. |
