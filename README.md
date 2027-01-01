@@ -19,6 +19,8 @@ chezmoi init --apply dnhess/dotfiles
 
 > **Tip for Work Machines:** Because this repo is public and contains no secrets, you can run `chezmoi init --apply` on a work machine without authenticating your personal GitHub account. Select `work` when prompted—`auto_install` defaults to `false` on work profiles, and **Tailscale** is strictly skipped on `work` profiles even if you opt in to auto-installing CLIs.
 
+> **Personal machines:** Claude Code gets the skills from the `dnhess` plugin, not from `chezmoi`. Sign in to a Claude account that has the plugin, or [install it](#install-the-plugin) on that machine. If an earlier version copied the skills to `~/.claude/skills/`, delete those copies, or Claude lists each skill twice.
+
 ## What Gets Automated
 
 ### 1. Automatic Tool Installation (`run_once_before_` scripts)
@@ -39,7 +41,7 @@ When you opt in to `auto_install` during `chezmoi init`, `chezmoi` checks for mi
 | **OpenCode (CLI)** | `~/.config/opencode/cli.json` | Clean v2 CLI schema baseline. |
 | **Herdr** | `~/.config/herdr/config.toml` | Starter config (`auto_create = false` for opt-in worktrees). |
 | **Global Instructions** | `~/.config/opencode/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` | All rendered from one master template (`home/.chezmoitemplates/AGENTS.md.tmpl`). |
-| **Shared Skills** | `~/.agents/skills/`, `~/.claude/skills/` | One source in `home/dot_agents/skills/`. OpenCode 2, Codex, Gemini CLI, and Grok read `~/.agents/skills/`; Claude Code reads `~/.claude/skills/`, which is rendered from the same files. |
+| **Shared Skills** | `~/.agents/skills/`, `~/.claude/skills/` | One source in `home/dot_agents/skills/`. OpenCode 2, Codex, Gemini CLI, and Grok read `~/.agents/skills/`; Claude gets them from [the plugin](#install-the-plugin). On `work` profiles, where your Claude account may differ, they're also copied to `~/.claude/skills/`. |
 | **Your Principles** | `~/.config/agent-rules/` | Untracked. `design-principles.md` and `empirical-research.md` live here (with optional repo-specific technical additions in `docs/agents/`), read by `decide` and `empirical-research`. Run `interview-me` on each machine to write them. `project-goals.md` lives only in `<repo>/docs/agents/`. |
 | **Local Overrides** | `~/.config/dotfiles-local/` | Untracked folder for machine-local env vars, API keys, or corporate gateway URLs. |
 
@@ -57,9 +59,9 @@ When you opt in to `auto_install` during `chezmoi init`, `chezmoi` checks for mi
 | `try-skill-edit` | Compares an old and new skill blind, and keeps the edit only if it wins. |
 | `smart-worktree` | Works in place unless there's a conflict. |
 
-### Use them without chezmoi
+### Install the plugin
 
-The repo is also a plugin, so the same skills work in cloud agents and web chats, where these dotfiles aren't installed:
+The repo is also a plugin. Claude Code on `personal` machines gets the skills from it, and so do cloud agents and web chats, where these dotfiles aren't installed:
 
 * **Your Claude account (web chat, Claude Code, cloud sessions):** in [Customize → Plugins](https://claude.ai/customize/plugins), choose **Add marketplace**, enter `dnhess/dotfiles`, install `dnhess`, and turn on **Sync automatically**.
 * **Claude Code on one machine:** `/plugin install dnhess --marketplace dnhess/dotfiles`

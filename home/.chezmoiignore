@@ -1,5 +1,10 @@
 README.md
 LICENSE
+{{- if eq .profile "personal" }}
+{{- /* Claude gets these from the dnhess plugin. Copies would list every skill twice. */}}
+.claude/skills
+.claude/skills/**
+{{- end }}
 {{- if eq .chezmoi.os "windows" }}
 10-install-tools.sh
 20-install-agent-tools.sh
