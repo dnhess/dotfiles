@@ -62,6 +62,32 @@ for dir in home/dot_claude/skills/*/; do
   [ -d "home/dot_agents/skills/$name" ] || bad "home/dot_claude/skills/$name has no matching source in home/dot_agents/skills/"
 done
 
+# The plugin files parse, agree, and point at the folder that holds the skills.
+python3 - <<'PY' || bad "fix the plugin files above, or cloud agents and web chats lose the skills"
+import json, os, sys
+ok = True
+names = set()
+for kind in (".claude-plugin", ".cursor-plugin"):
+    try:
+        with open(f"{kind}/marketplace.json", encoding="utf-8") as fh:
+            market = json.load(fh)
+        entry, = market["plugins"]
+        root = entry["source"]
+        with open(f"{root}/{kind}/plugin.json", encoding="utf-8") as fh:
+            plugin = json.load(fh)
+        names |= {entry["name"], plugin["name"]}
+        skills = os.path.normpath(os.path.join(root, plugin["skills"]))
+        if skills != os.path.normpath("home/dot_agents/skills"):
+            raise ValueError(f"skills points at {skills}, not home/dot_agents/skills")
+    except (OSError, ValueError, KeyError, TypeError) as err:
+        print(f"{kind}: {type(err).__name__}: {err}")
+        ok = False
+if len(names) > 1:
+    print(f"plugin names differ: {sorted(names)}")
+    ok = False
+sys.exit(not ok)
+PY
+
 # Every skill the global rules name exists.
 while IFS= read -r name; do
   [ -n "$name" ] || continue

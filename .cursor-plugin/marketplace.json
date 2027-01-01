@@ -1,0 +1,11 @@
+{
+  "name": "dnhess",
+  "owner": { "name": "dnhess" },
+  "plugins": [
+    {
+      "name": "dnhess",
+      "source": "home/dot_agents",
+      "description": "Skills for careful agent work: decide, prove it, review it, land it."
+    }
+  ]
+}

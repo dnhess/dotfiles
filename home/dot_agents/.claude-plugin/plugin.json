@@ -1,0 +1,7 @@
+{
+  "name": "dnhess",
+  "description": "Skills for careful agent work: decide, prove it, review it, land it.",
+  "author": { "name": "dnhess" },
+  "repository": "https://github.com/dnhess/dotfiles",
+  "skills": "./skills/"
+}
