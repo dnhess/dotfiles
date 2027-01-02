@@ -1,2 +1,2 @@
 # The agent-tools release that the installers fetch. After a change, the next apply installs it.
-agent_tools_version = "v0.3.0"
+agent_tools_version = "v0.4.0"
