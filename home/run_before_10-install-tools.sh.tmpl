@@ -25,7 +25,12 @@ LIST
 
 say() { echo "[setup] $*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
-as_root() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi; }
+as_root() {
+  if [ "$(id -u)" = 0 ]; then "$@"
+  elif [ -t 0 ]; then sudo "$@"
+  else sudo -n "$@" # nobody is there to type a password
+  fi
+}
 missing() { tools | while IFS='|' read -r cmd how from; do have "$cmd" || echo "$cmd|$how|$from"; done; }
 
 add_apt_source() { # NAME KEY_URL REPO_URL SUITE COMPONENT
@@ -66,6 +71,17 @@ install_apt() { # takes "command|apt PACKAGE|source" lines, and installs them in
   done
 }
 
+{{- if eq $system "mac" }}
+
+# A new terminal may not have Homebrew on its path yet.
+load_brew() {
+  for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    [ ! -x "$brew" ] || eval "$("$brew" shellenv)"
+  done
+}
+load_brew
+{{- end }}
+
 todo="$(missing)"
 [ -z "$todo" ] || say "Installing: $(cut -d'|' -f1 <<< "$todo" | paste -sd' ' -)"
 
@@ -82,13 +98,17 @@ if grep -q '|apt ' <<< "$todo"; then
   fi
 fi
 
+{{- if eq $system "mac" }}
 if grep -q '|brew ' <<< "$todo" && ! have brew; then
-  say "Installing Homebrew first. It may ask for your password."
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-  for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
-    [ ! -x "$brew" ] || eval "$("$brew" shellenv)"
-  done
+  if [ -t 0 ]; then
+    say "Installing Homebrew first. It may ask for your password."
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    load_brew
+  else
+    say "Homebrew is missing, and installing it needs a terminal. Run there: chezmoi apply"
+  fi
 fi
+{{- end }}
 
 while IFS='|' read -r cmd how _ <&3; do
   case "$how" in
@@ -102,36 +122,38 @@ while IFS='|' read -r cmd how _ <&3; do
 done 3<<< "$todo"
 hash -r
 
-# Some tools live in a folder of their own that new terminals don't search. ~/.local/bin is searched on Ubuntu;
-# macOS has to be told.
+# These two install into folders that new terminals don't search. ~/.local/bin is searched on Ubuntu; macOS has to be
+# told, and told about Homebrew too.
 mkdir -p "$HOME/.local/bin"
-tools | while IFS='|' read -r cmd _; do
-  path="$(command -v "$cmd")"
-  case "$path" in
-    "$HOME/.local/bin/"*) ;;
-    "$HOME"/*) ln -sf "$path" "$HOME/.local/bin/$cmd" ;;
-  esac
+for path in "$HOME/.opencode/bin/opencode" "$HOME/.grok/bin/grok"; do
+  [ ! -x "$path" ] || [ -e "$HOME/.local/bin/${path##*/}" ] || ln -sf "$path" "$HOME/.local/bin/${path##*/}"
 done
 {{- if eq $system "mac" }}
+if have brew && ! grep -qsF 'brew shellenv' "$HOME/.zprofile" "$HOME/.zshrc"; then
+  echo "eval \"\$($(command -v brew) shellenv)\"" >> "$HOME/.zprofile"
+fi
 grep -qsF '.local/bin' "$HOME/.zprofile" || echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zprofile"
 {{- end }}
 
 # Connect the tools to each other whenever one of them is new here: agent status in Herdr, and shorter command
 # output through RTK. Hooks only, so the instruction files chezmoi manages stay clean.
 state="$HOME/.local/state/dotfiles"
-present="$(for cmd in herdr rtk opencode claude codex gemini; do ! have "$cmd" || echo "$cmd"; done)"
+present="$(for cmd in herdr rtk opencode claude codex gemini grok agy; do ! have "$cmd" || echo "$cmd"; done)"
 if [ "$present" != "$(cat "$state/connected" 2>/dev/null)" ]; then
-  mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.config/opencode" # Herdr skips an agent without its folder
+  # Herdr skips an agent without its folder.
+  mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.config/opencode" "$HOME/.grok" "$HOME/.gemini/config"
   if have herdr; then
-    for agent in opencode claude codex; do
+    for agent in opencode claude codex grok; do
       ! have "$agent" || herdr integration install "$agent" >/dev/null 2>&1
     done
+    ! have agy || herdr integration install antigravity-cli >/dev/null 2>&1
   fi
   if have rtk; then
     # No input, or RTK waits for an answer about sharing usage data. Without one, it shares nothing.
     rtk init -g --hook-only --auto-patch >/dev/null 2>&1 </dev/null
     rtk init -g --opencode --hook-only --auto-patch >/dev/null 2>&1 </dev/null
     rtk init -g --gemini --hook-only --auto-patch >/dev/null 2>&1 </dev/null
+    ! have agy || rtk init -g --agent antigravity --hook-only --auto-patch >/dev/null 2>&1 </dev/null
   fi
   mkdir -p "$state"
   echo "$present" > "$state/connected"

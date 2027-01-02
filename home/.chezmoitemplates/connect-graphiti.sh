@@ -4,7 +4,7 @@
 exit 0
 {{- else }}
 url={{ includeTemplate "graphiti-url" . | quote }}
-export PATH="$HOME/.local/bin:$HOME/.grok/bin:$PATH"
+export PATH="$HOME/.local/bin:$HOME/.grok/bin:$PATH:/opt/homebrew/bin:/usr/local/bin"
 
 needs() { command -v "$1" >/dev/null 2>&1 && ! grep -qsF "\"$url\"" "$HOME/$2"; }
 if needs claude .claude.json; then

@@ -19,7 +19,6 @@ function Update-SessionPath {
     $env:Path = @(
         [System.Environment]::GetEnvironmentVariable("Path", "Machine")
         [System.Environment]::GetEnvironmentVariable("Path", "User")
-        $env:Path
         "$HOME\.local\bin"
     ) -join ";"
 }
@@ -59,21 +58,23 @@ foreach ($tool in $todo) {
 # Connect the tools to each other whenever one of them is new here: agent status in Herdr, and shorter command
 # output through RTK. Hooks only, so the instruction files chezmoi manages stay clean.
 $state = "$HOME\.local\state\dotfiles"
-$present = @("herdr", "rtk", "opencode", "claude", "codex", "gemini" |
+$present = @("herdr", "rtk", "opencode", "claude", "codex", "gemini", "grok", "agy" |
     Where-Object { Get-Command $_ -ErrorAction SilentlyContinue })
 if (($present -join " ") -ne (Get-Content "$state\connected" -ErrorAction SilentlyContinue)) {
     # Herdr skips an agent without its folder.
-    New-Item -ItemType Directory -Force "$HOME\.claude", "$HOME\.codex", "$HOME\.config\opencode" | Out-Null
+    New-Item -ItemType Directory -Force "$HOME\.claude", "$HOME\.codex", "$HOME\.config\opencode", "$HOME\.grok", "$HOME\.gemini\config" | Out-Null
     if ($present -contains "herdr") {
-        foreach ($agent in "opencode", "claude", "codex") {
+        foreach ($agent in "opencode", "claude", "codex", "grok") {
             if ($present -contains $agent) { herdr integration install $agent | Out-Null }
         }
+        if ($present -contains "agy") { herdr integration install antigravity-cli | Out-Null }
     }
     if ($present -contains "rtk") {
         # No input, or RTK waits for an answer about sharing usage data. Without one, it shares nothing.
         $null | rtk init -g --hook-only --auto-patch | Out-Null
         $null | rtk init -g --opencode --hook-only --auto-patch | Out-Null
         $null | rtk init -g --gemini --hook-only --auto-patch | Out-Null
+        if ($present -contains "agy") { $null | rtk init -g --agent antigravity --hook-only --auto-patch | Out-Null }
     }
     New-Item -ItemType Directory -Force $state | Out-Null
     Set-Content "$state\connected" ($present -join " ")

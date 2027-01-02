@@ -117,7 +117,7 @@ for profile in personal work; do
     done
     rules="$h/.claude/CLAUDE.md"
     if [ "$profile" = work ]; then
-      for f in .local/bin/agent-op .local/bin/sign-in .config/agent-rules; do
+      for f in .local/bin/agent-op .local/bin/sign-in .local/bin/agent-op.cmd .local/bin/sign-in.cmd .config/agent-rules; do
         [ ! -e "$h/$f" ] || bad "work (graphiti=$graphiti) profile installs the personal file $f"
       done
       grep -q 'Zero Personal Egress' "$rules" || bad "work (graphiti=$graphiti) rules lost the security boundary"

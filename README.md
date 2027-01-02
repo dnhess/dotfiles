@@ -20,7 +20,7 @@ winget install twpayne.chezmoi
 chezmoi init --apply --promptDefaults dnhess/dotfiles
 ```
 
-Run `chezmoi update` any time to get the newest tools list, config and guides. Run `sign-in` (in Git Bash on Windows) to finish any sign-ins you skipped.
+Run `chezmoi update` any time to get the newest tools list, config and guides. Run `sign-in` to finish any sign-ins you skipped.
 
 > **Work machines:** Leave out `--promptDefaults` and choose `work` when asked. Nothing personal is installed or fetched there: no Tailscale, no personal accounts, no private files. `auto_install` is off by default.
 
