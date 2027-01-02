@@ -47,7 +47,7 @@ Keys stay in 1Password and are fetched when needed: `agent-op read op://agents/I
 | **Global Instructions** | `~/.config/opencode/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` | All rendered from one master template (`home/.chezmoitemplates/AGENTS.md.tmpl`). |
 | **Shared Skills** | `~/.agents/skills/`, `~/.claude/skills/` | One source in `home/dot_agents/skills/`. OpenCode 2, Codex, Gemini CLI, and Grok read `~/.agents/skills/`; Claude gets them from [the plugin](#install-the-plugin). On `work` profiles, where your Claude account may differ, they're also copied to `~/.claude/skills/`. |
 | **Your Principles** | `~/.config/agent-rules/` | Untracked. `design-principles.md` and `empirical-research.md` live here (with optional repo-specific technical additions in `docs/agents/`), read by `decide` and `empirical-research`. On `personal` machines they come from the [private files](#2-private-files-personal-profile-only); run `interview-me` to write or refresh them, then save the change there. `project-goals.md` lives only in `<repo>/docs/agents/`. |
-| **Graphiti** | Claude Code, Codex and Gemini CLI settings | Adds the shared memory server when it is turned on. Its address comes from the private files unless you typed one during setup. |
+| **Graphiti** | Claude Code, Codex, Gemini CLI, Grok and Antigravity settings | Adds the shared memory server when it is turned on. Its address comes from the private files unless you typed one during setup. |
 | **Local Overrides** | `~/.config/dotfiles-local/` | Untracked folder for the private guides, machine-local env vars, or corporate gateway URLs. |
 
 ## Skills

@@ -67,8 +67,7 @@ install_apt() { # takes "command|apt PACKAGE|source" lines, and installs them in
 }
 
 todo="$(missing)"
-[ -n "$todo" ] || exit 0
-say "Installing: $(cut -d'|' -f1 <<< "$todo" | paste -sd' ' -)"
+[ -z "$todo" ] || say "Installing: $(cut -d'|' -f1 <<< "$todo" | paste -sd' ' -)"
 
 if grep -q '|apt ' <<< "$todo"; then
   if have apt-get; then
@@ -93,7 +92,7 @@ fi
 
 while IFS='|' read -r cmd how _ <&3; do
   case "$how" in
-    apt\ *) continue ;;
+    "" | apt\ *) continue ;;
     # shellcheck disable=SC2086
     brew\ *) say "$cmd"; quietly brew install ${how#brew } ;;
     npm\ *) say "$cmd"; quietly npm install -g --prefix "$HOME/.local" "${how#npm }" ;;
@@ -117,21 +116,28 @@ done
 grep -qsF '.local/bin' "$HOME/.zprofile" || echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zprofile"
 {{- end }}
 
-# Connect the tools that just arrived: agent status in Herdr, and shorter command output through RTK.
-# Hooks only, so the instruction files chezmoi manages stay clean.
-new() { grep -q "^$1|" <<< "$todo" && have "$1"; }
-for agent in opencode claude codex; do
-  if have herdr && have "$agent" && { new herdr || new "$agent"; }; then
-    herdr integration install "$agent" >/dev/null 2>&1
+# Connect the tools to each other whenever one of them is new here: agent status in Herdr, and shorter command
+# output through RTK. Hooks only, so the instruction files chezmoi manages stay clean.
+state="$HOME/.local/state/dotfiles"
+present="$(for cmd in herdr rtk opencode claude codex gemini; do ! have "$cmd" || echo "$cmd"; done)"
+if [ "$present" != "$(cat "$state/connected" 2>/dev/null)" ]; then
+  mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.config/opencode" # Herdr skips an agent without its folder
+  if have herdr; then
+    for agent in opencode claude codex; do
+      ! have "$agent" || herdr integration install "$agent" >/dev/null 2>&1
+    done
   fi
-done
-if new rtk || { have rtk && { new claude || new opencode || new gemini; }; }; then
-  # No input, or RTK waits for an answer about sharing usage data. Without one, it shares nothing.
-  rtk init -g --hook-only --auto-patch >/dev/null 2>&1 </dev/null
-  rtk init -g --opencode --hook-only --auto-patch >/dev/null 2>&1 </dev/null
-  rtk init -g --gemini --hook-only --auto-patch >/dev/null 2>&1 </dev/null
+  if have rtk; then
+    # No input, or RTK waits for an answer about sharing usage data. Without one, it shares nothing.
+    rtk init -g --hook-only --auto-patch >/dev/null 2>&1 </dev/null
+    rtk init -g --opencode --hook-only --auto-patch >/dev/null 2>&1 </dev/null
+    rtk init -g --gemini --hook-only --auto-patch >/dev/null 2>&1 </dev/null
+  fi
+  mkdir -p "$state"
+  echo "$present" > "$state/connected"
 fi
 
+[ -n "$todo" ] || exit 0
 failed="$(missing | cut -d'|' -f1 | paste -sd' ' -)"
 if [ -n "$failed" ]; then
   say "NOT installed: $failed. Read the messages above, then run: chezmoi apply"

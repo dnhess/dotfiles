@@ -4,7 +4,7 @@
 exit 0
 {{- else }}
 url={{ includeTemplate "graphiti-url" . | quote }}
-export PATH="$HOME/.local/bin:$PATH"
+export PATH="$HOME/.local/bin:$HOME/.grok/bin:$PATH"
 
 needs() { command -v "$1" >/dev/null 2>&1 && ! grep -qsF "\"$url\"" "$HOME/$2"; }
 if needs claude .claude.json; then
@@ -16,6 +16,12 @@ if needs codex .codex/config.toml; then
 fi
 if needs gemini .gemini/settings.json; then
   gemini mcp add --scope user --transport http graphiti "$url"
+fi
+if needs grok .grok/config.toml; then
+  grok mcp add --scope user --transport http graphiti "$url"
+fi
+if command -v agy >/dev/null 2>&1 && ! agy mcp list 2>/dev/null | grep -qF "$url"; then
+  agy mcp add --type http graphiti "$url"
 fi
 exit 0
 {{- end }}

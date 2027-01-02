@@ -37,8 +37,7 @@ function Test-Tool($tool) {
 
 Update-SessionPath
 $todo = @($tools | Where-Object { -not (Test-Tool $_) })
-if (-not $todo) { exit 0 }
-Write-Host "[setup] Installing: $($todo.Cmd -join ', ')"
+if ($todo) { Write-Host "[setup] Installing: $($todo.Cmd -join ', ')" }
 
 foreach ($tool in $todo) {
     $kind, $name = $tool.How -split " ", 2
@@ -57,21 +56,30 @@ foreach ($tool in $todo) {
     Update-SessionPath
 }
 
-# Connect the tools that just arrived: agent status in Herdr, and shorter command output through RTK.
-# Hooks only, so the instruction files chezmoi manages stay clean.
-function Test-Have($cmd) { [bool](Get-Command $cmd -ErrorAction SilentlyContinue) }
-foreach ($agent in "opencode", "claude", "codex") {
-    if ((Test-Have herdr) -and (Test-Have $agent) -and ($todo.Cmd -contains "herdr" -or $todo.Cmd -contains $agent)) {
-        herdr integration install $agent | Out-Null
+# Connect the tools to each other whenever one of them is new here: agent status in Herdr, and shorter command
+# output through RTK. Hooks only, so the instruction files chezmoi manages stay clean.
+$state = "$HOME\.local\state\dotfiles"
+$present = @("herdr", "rtk", "opencode", "claude", "codex", "gemini" |
+    Where-Object { Get-Command $_ -ErrorAction SilentlyContinue })
+if (($present -join " ") -ne (Get-Content "$state\connected" -ErrorAction SilentlyContinue)) {
+    # Herdr skips an agent without its folder.
+    New-Item -ItemType Directory -Force "$HOME\.claude", "$HOME\.codex", "$HOME\.config\opencode" | Out-Null
+    if ($present -contains "herdr") {
+        foreach ($agent in "opencode", "claude", "codex") {
+            if ($present -contains $agent) { herdr integration install $agent | Out-Null }
+        }
     }
-}
-if ((Test-Have rtk) -and ($todo.Cmd | Where-Object { $_ -in "rtk", "claude", "opencode", "gemini" })) {
-    # No input, or RTK waits for an answer about sharing usage data. Without one, it shares nothing.
-    $null | rtk init -g --hook-only --auto-patch | Out-Null
-    $null | rtk init -g --opencode --hook-only --auto-patch | Out-Null
-    $null | rtk init -g --gemini --hook-only --auto-patch | Out-Null
+    if ($present -contains "rtk") {
+        # No input, or RTK waits for an answer about sharing usage data. Without one, it shares nothing.
+        $null | rtk init -g --hook-only --auto-patch | Out-Null
+        $null | rtk init -g --opencode --hook-only --auto-patch | Out-Null
+        $null | rtk init -g --gemini --hook-only --auto-patch | Out-Null
+    }
+    New-Item -ItemType Directory -Force $state | Out-Null
+    Set-Content "$state\connected" ($present -join " ")
 }
 
+if (-not $todo) { exit 0 }
 $failed = @($tools | Where-Object { -not (Test-Tool $_) })
 if ($failed) {
     Write-Warning "[setup] NOT installed: $($failed.Cmd -join ', '). Read the messages above, then run: chezmoi apply"

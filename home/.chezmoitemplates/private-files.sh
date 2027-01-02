@@ -36,7 +36,7 @@ if [ -z "$token" ]; then
   say "Private guides skipped: not signed in to GitHub as ${repo%%/*}. Run sign-in, then: chezmoi apply"
 elif [ -d "$clone/.git" ]; then
   as_owner -C "$clone" pull -q --ff-only || say "Couldn't refresh the private guides, so the old ones stay."
-elif as_owner clone -q -c core.autocrlf=false "https://github.com/$repo.git" "$clone"; then
+elif (umask 077; mkdir -p "$clone") && as_owner clone -q -c core.autocrlf=false "https://github.com/$repo.git" "$clone"; then
   while read -r file; do [ ! -e "$HOME/.config/$file" ] || changed="$changed|$file|"; done < <(list)
 else
   say "Couldn't fetch the private guides from $repo."

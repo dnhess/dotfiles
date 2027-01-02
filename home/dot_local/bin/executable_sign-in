@@ -23,7 +23,7 @@ account() { # NAME COMMAND "HOW TO CHECK" "HOW TO SIGN IN"
 
 root=""
 [ "$(uname -s)" != Linux ] || [ "$(id -u)" = 0 ] || root="sudo "
-account "GitHub" gh "gh auth token" "gh auth login --hostname github.com --git-protocol https --web"
+account "GitHub as dnhess" gh "gh auth token --hostname github.com --user dnhess" "gh auth login --hostname github.com --git-protocol https --web"
 account "Tailscale" tailscale "tailscale ip" "${root}tailscale up"
 account "1Password" op "agent-op vault list" "agent-op login"
 account "Claude" claude "claude auth status" "claude auth login"
@@ -31,4 +31,7 @@ account "Codex" codex "codex login status" "codex login --device-auth"
 account "Grok" grok "grok usage --json" "grok login --device-auth"
 account "Antigravity" agy "agy usage" "agy login --no-browser"
 
+if [ ! -d "$HOME/.local/share/agent-config" ] && gh auth token --hostname github.com --user dnhess >/dev/null 2>&1; then
+  echo "To fetch your private guides, run: chezmoi apply"
+fi
 [ -z "$left" ] || printf 'Not signed in:\n%sRun this again any time: sign-in\n' "$left"

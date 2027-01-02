@@ -183,9 +183,9 @@ for profile in personal work; do
     for tmpl in \
       home/run_before_10-install-tools.*.tmpl \
       home/run_before_15-private-files.*.tmpl \
-      home/run_onchange_after_20-install-agent-tools.*.tmpl \
+      home/run_after_20-install-agent-tools.*.tmpl \
       home/run_after_30-connect-graphiti.*.tmpl \
-      home/run_once_after_90-sign-in.*.tmpl; do
+      home/run_after_90-sign-in.*.tmpl; do
       rendered="$out/$(basename "$tmpl" .tmpl)"
       if ! HOME="$out/home" chezmoi --source "$PWD" --config "$out/chezmoi.toml" execute-template \
         < "$tmpl" > "$rendered" 2> "$out/err"; then
