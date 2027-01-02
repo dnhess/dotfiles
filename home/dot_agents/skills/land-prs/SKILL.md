@@ -46,7 +46,7 @@ If two PRs touch the same code, or one renames something another uses, decide th
 ## 2. Get a verdict
 
 Use the `independent-review` skill on each remaining PR, with three changes:
-- Make the worktree at the PR's head, not at `HEAD`: `git fetch origin <head> && git worktree add --detach <path> <head>`. The diff command is `git diff --binary origin/<main>...HEAD`.
+- Make the worktree at the PR's head, not at `HEAD`: run `git fetch origin <head>`, then pass `<head>` in place of `HEAD` when you make it. The diff command is `git diff --binary origin/<main>...HEAD`.
 - For "It is meant to", use the linked issue or the user's request. If there is neither, use only the part of the description that says what the change does. Leave out claims that it's tested, approved or safe.
 - Add how to run the project's tests.
 

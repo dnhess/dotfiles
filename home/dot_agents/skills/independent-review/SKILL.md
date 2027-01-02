@@ -10,7 +10,7 @@ The author of a change tends to like it. The reviewer must be someone else: a ne
 ## Set up
 
 1. **Check what may see this code.** Use only tools the user's instructions allow. On a work machine, both the tool and the account it's signed in to must be company-approved. If you can't confirm both, use a fresh subagent in the tool you're already running.
-2. **Make a throwaway git worktree** with `git worktree add --detach <path> HEAD` so removing it never leaves a stale branch behind, and the reviewer can run the change without touching your copy.
+2. **Make a throwaway git worktree** so the reviewer can run the change without touching your copy, and without a branch so removing it leaves nothing stale behind. Use `smart-worktree acquire --task review-<name> --detach --from HEAD --json`, which locks it and gives you its `path`. Pick a `<name>` that no earlier review used, such as one ending in the short commit and the round: an old name gives you the old folder, with what was left in it. If that isn't installed or doesn't know `--detach`, use `git worktree add --detach <path> HEAD`.
    - A new worktree holds only committed work. To mirror uncommitted changes cleanly (including tracked deletions and binary changes), run `git diff HEAD --binary | git -C <worktree> apply --allow-empty`, copy only the named untracked files that belong to the change (excluding `.env` files, keys, logs, and data), and run `git -C <worktree> add -N <untracked-files>` so `git diff` includes new files.
    - Pick the diff command for the brief: `git diff --binary <base>...HEAD` for committed branch changes (plus `git diff --binary` if uncommitted edits were also applied), or `git diff --binary HEAD` for uncommitted-only changes. Keep `--binary`: some setups shorten a plain `git diff`, and the reviewer would miss most of a large change. Check that the diff lists every changed file and that tests run in `<worktree>`.
 3. **Choose the reviewer**, best first:
@@ -55,7 +55,7 @@ Leave out style and taste. If you find nothing, say what you tried.
 2. Fix those, then send the new diff to a fresh reviewer in a new worktree.
 3. Stop after two rounds. If a reproduced problem remains, give it to the user and don't merge.
 4. Report what was reproduced and fixed, what was unconfirmed, what you rejected and why, and which model reviewed it. Don't drop a finding because you disagree with it.
-5. Remove the throwaway worktree. Before removing it, run `git -C <worktree> status --short --ignored` and save anything that can't be regenerated: git deletes ignored files without warning. If git refuses, look at what is there before using `--force`.
+5. Clean up the throwaway worktree. First run `git -C <worktree> status --short --ignored --untracked-files=normal` and save anything that can't be regenerated: git deletes ignored files without warning. Then release the lock with `smart-worktree release --task review-<name>` if you took one, and run `git worktree remove <worktree>`. If git refuses, look at what is there before using `--force`.
 
 ## Two builders
 
