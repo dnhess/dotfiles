@@ -1,0 +1,170 @@
+#!/usr/bin/env bash
+# Installs whatever is missing from the list in home/.chezmoidata/tools.yaml.
+# Runs on every apply, so a tool that failed to install is tried again.
+set -o pipefail
+{{- if not .auto_install }}
+exit 0
+{{- else }}
+{{- $system := ternary "mac" "linux" (eq .chezmoi.os "darwin") }}
+
+# Where the installers below put their programs. A new machine doesn't look there yet.
+export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$HOME/.grok/bin:$PATH"
+export CODEX_NON_INTERACTIVE=1 # or its installer waits for an answer to "Start Codex now?"
+
+# Each line: command | how to install it | apt source
+tools() {
+  cat <<'LIST'
+{{- range .tools }}
+{{- $only := get . "only" }}
+{{- if and (hasKey . $system) (or (not $only) (eq $only $.profile)) }}
+{{ .cmd }}|{{ get . $system }}|{{ get . "apt_from" }}
+{{- end }}
+{{- end }}
+LIST
+}
+
+say() { echo "[setup] $*"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+as_root() {
+  if [ "$(id -u)" = 0 ]; then "$@"
+  elif [ -t 0 ]; then sudo "$@"
+  else sudo -n "$@" # nobody is there to type a password
+  fi
+}
+missing() { tools | while IFS='|' read -r cmd how from; do have "$cmd" || echo "$cmd|$how|$from"; done; }
+
+add_apt_source() { # NAME KEY_URL REPO_URL SUITE COMPONENT
+  local key ext=gpg repo
+  key="$(mktemp)"
+  if curl -fsSL "$2" -o "$key"; then
+    # apt reads text keys only from a file ending in .asc.
+    ! head -n1 "$key" | grep -q 'BEGIN PGP' || ext=asc
+    repo="${3/ARCH/$(dpkg --print-architecture)}"
+    as_root install -D -m 644 "$key" "/etc/apt/keyrings/$1.$ext"
+    echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/$1.$ext] $repo $4 $5" |
+      as_root tee "/etc/apt/sources.list.d/$1.list" >/dev/null
+  fi
+  rm -f "$key"
+}
+
+quietly() { # shows a command's output only if it fails
+  local out
+  out="$("$@" 2>&1)" && return
+  tail -n 20 <<< "$out"
+  return 1
+}
+
+run_installer() { curl -fsSL "$1" | bash; }
+
+install_apt() { # takes "command|apt PACKAGE|source" lines, and installs them in one go
+  local cmd how from packages=""
+  while IFS='|' read -r cmd how from <&3; do
+    # shellcheck disable=SC2086
+    [ -z "$from" ] || add_apt_source "$cmd" $from
+    packages="$packages ${how#apt }"
+  done 3<<< "$1" # not stdin, which sudo would swallow
+  quietly as_root apt-get update
+  # shellcheck disable=SC2086
+  quietly as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y $packages && return
+  for how in $packages; do # one bad package shouldn't stop the others
+    quietly as_root env DEBIAN_FRONTEND=noninteractive apt-get install -y "$how"
+  done
+}
+
+{{- if eq $system "mac" }}
+
+# A new terminal may not have Homebrew on its path yet.
+load_brew() {
+  for brew in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+    [ ! -x "$brew" ] || eval "$("$brew" shellenv)"
+  done
+}
+load_brew
+{{- end }}
+
+todo="$(missing)"
+[ -z "$todo" ] || say "Installing: $(cut -d'|' -f1 <<< "$todo" | paste -sd' ' -)"
+
+if grep -q '|apt ' <<< "$todo"; then
+  if have apt-get; then
+    # Ask for the password once, here, where the prompt can be seen.
+    if as_root true; then
+      install_apt "$(grep '|apt ' <<< "$todo")"
+    else
+      say "Couldn't get administrator rights, so some tools are skipped."
+    fi
+  else
+    say "This system has no apt, so install these yourself: $(grep '|apt ' <<< "$todo" | cut -d'|' -f1 | paste -sd' ' -)"
+  fi
+fi
+
+{{- if eq $system "mac" }}
+if grep -q '|brew ' <<< "$todo" && ! have brew; then
+  if [ -t 0 ]; then
+    say "Installing Homebrew first. It may ask for your password."
+    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+    load_brew
+  else
+    say "Homebrew is missing, and installing it needs a terminal. Run there: chezmoi apply"
+  fi
+fi
+{{- end }}
+
+while IFS='|' read -r cmd how _ <&3; do
+  case "$how" in
+    "" | apt\ *) continue ;;
+    # shellcheck disable=SC2086
+    brew\ *) say "$cmd"; quietly brew install ${how#brew } ;;
+    npm\ *) say "$cmd"; quietly npm install -g --prefix "$HOME/.local" "${how#npm }" ;;
+    script\ *) say "$cmd"; quietly run_installer "${how#script }" ;;
+    *) say "tools.yaml: don't know how to do \"$how\" for $cmd" ;;
+  esac
+done 3<<< "$todo"
+hash -r
+
+# These two install into folders that new terminals don't search. ~/.local/bin is searched on Ubuntu; macOS has to be
+# told, and told about Homebrew too.
+mkdir -p "$HOME/.local/bin"
+for path in "$HOME/.opencode/bin/opencode" "$HOME/.grok/bin/grok"; do
+  [ ! -x "$path" ] || [ -e "$HOME/.local/bin/${path##*/}" ] || ln -sf "$path" "$HOME/.local/bin/${path##*/}"
+done
+{{- if eq $system "mac" }}
+if have brew && ! grep -qsF 'brew shellenv' "$HOME/.zprofile" "$HOME/.zshrc"; then
+  echo "eval \"\$($(command -v brew) shellenv)\"" >> "$HOME/.zprofile"
+fi
+grep -qsF '.local/bin' "$HOME/.zprofile" || echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zprofile"
+{{- end }}
+
+# Connect the tools to each other whenever one of them is new here: agent status in Herdr, and shorter command
+# output through RTK. Hooks only, so the instruction files chezmoi manages stay clean.
+state="$HOME/.local/state/dotfiles"
+present="$(for cmd in herdr rtk opencode claude codex gemini grok agy; do ! have "$cmd" || echo "$cmd"; done)"
+if [ "$present" != "$(cat "$state/connected" 2>/dev/null)" ]; then
+  # Herdr skips an agent without its folder.
+  mkdir -p "$HOME/.claude" "$HOME/.codex" "$HOME/.config/opencode" "$HOME/.grok" "$HOME/.gemini/config"
+  if have herdr; then
+    for agent in opencode claude codex grok; do
+      ! have "$agent" || herdr integration install "$agent" >/dev/null 2>&1
+    done
+    ! have agy || herdr integration install antigravity-cli >/dev/null 2>&1
+  fi
+  if have rtk; then
+    # No input, or RTK waits for an answer about sharing usage data. Without one, it shares nothing.
+    rtk init -g --hook-only --auto-patch >/dev/null 2>&1 </dev/null
+    rtk init -g --opencode --hook-only --auto-patch >/dev/null 2>&1 </dev/null
+    rtk init -g --gemini --hook-only --auto-patch >/dev/null 2>&1 </dev/null
+    ! have agy || rtk init -g --agent antigravity --hook-only --auto-patch >/dev/null 2>&1 </dev/null
+  fi
+  mkdir -p "$state"
+  echo "$present" > "$state/connected"
+fi
+
+[ -n "$todo" ] || exit 0
+failed="$(missing | cut -d'|' -f1 | paste -sd' ' -)"
+if [ -n "$failed" ]; then
+  say "NOT installed: $failed. Read the messages above, then run: chezmoi apply"
+else
+  say "All tools installed. Open a new terminal to use them."
+fi
+exit 0
+{{- end }}

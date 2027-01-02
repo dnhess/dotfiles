@@ -117,6 +117,9 @@ for profile in personal work; do
     done
     rules="$h/.claude/CLAUDE.md"
     if [ "$profile" = work ]; then
+      for f in .local/bin/agent-op .local/bin/sign-in .local/bin/agent-op.cmd .local/bin/sign-in.cmd .config/agent-rules; do
+        [ ! -e "$h/$f" ] || bad "work (graphiti=$graphiti) profile installs the personal file $f"
+      done
       grep -q 'Zero Personal Egress' "$rules" || bad "work (graphiti=$graphiti) rules lost the security boundary"
       ! grep -qE 'home mini PC|Use Gemini' "$rules" || bad "work (graphiti=$graphiti) rules contain a personal-only instruction"
       if [ "$graphiti" = true ]; then
@@ -142,6 +145,34 @@ json.loads(body)
   done
 done
 
+# Every entry in the tool list can be installed somewhere, by a method the installers know.
+chezmoi --source "$PWD" execute-template '{{ .tools | toJson }}' > "$WORK_TMP/tools.json"
+python3 - "$WORK_TMP/tools.json" <<'PY' || bad "fix home/.chezmoidata/tools.yaml above"
+import json, re, sys
+methods = {"linux": "apt|npm|script", "mac": "brew|npm|script", "windows": "winget|npm|script"}
+ok, seen = True, set()
+with open(sys.argv[1], encoding="utf-8") as fh:
+    tools = json.load(fh)
+for tool in tools:
+    name = tool.get("cmd", "?")
+    problems = [f"unknown setting {key}" for key in tool.keys() - {"cmd", "only", "apt_from", *methods}]
+    problems += [f"bad {system} line: {tool[system]}" for system, kinds in methods.items()
+                 if system in tool and not re.fullmatch(rf"({kinds}) \S.*", tool[system])]
+    if name in seen: problems.append("listed twice")
+    if tool.get("only", "personal") != "personal": problems.append("only must be personal")
+    if not methods.keys() & tool.keys(): problems.append("no system installs it")
+    if "apt_from" in tool and len(tool["apt_from"].split()) != 4: problems.append("apt_from needs a key, a source, a suite and a component")
+    for problem in problems:
+        print(f"{name}: {problem}")
+        ok = False
+    seen.add(name)
+sys.exit(not (ok and tools))
+PY
+personal_tools="$(python3 -c 'import json,sys; print("\n".join(t["cmd"] for t in json.load(open(sys.argv[1])) if "only" in t))' "$WORK_TMP/tools.json")"
+for name in tailscale op; do
+  grep -qx "$name" <<< "$personal_tools" || bad "tools.yaml: mark $name as only: personal, or work machines get it"
+done
+
 # Rendered shell install scripts parse cleanly across profiles and auto_install settings.
 for profile in personal work; do
   for auto_install in false true; do
@@ -150,8 +181,11 @@ for profile in personal work; do
     printf '[data]\nprofile = "%s"\nauto_install = %s\nenable_graphiti = false\ngraphiti_url = ""\n' \
       "$profile" "$auto_install" > "$out/chezmoi.toml"
     for tmpl in \
-      home/run_once_before_10-install-tools.sh.tmpl \
-      home/run_onchange_after_20-install-agent-tools.sh.tmpl; do
+      home/run_before_10-install-tools.*.tmpl \
+      home/run_before_15-private-files.*.tmpl \
+      home/run_after_20-install-agent-tools.*.tmpl \
+      home/run_after_30-connect-graphiti.*.tmpl \
+      home/run_after_90-sign-in.*.tmpl; do
       rendered="$out/$(basename "$tmpl" .tmpl)"
       if ! HOME="$out/home" chezmoi --source "$PWD" --config "$out/chezmoi.toml" execute-template \
         < "$tmpl" > "$rendered" 2> "$out/err"; then
@@ -159,13 +193,28 @@ for profile in personal work; do
         bad "$tmpl failed to render ($profile, auto_install=$auto_install)"
         continue
       fi
-      bash -n "$rendered" || bad "$tmpl failed bash -n ($profile, auto_install=$auto_install)"
-      if [ "$profile" = work ] && [ "$tmpl" = "home/run_once_before_10-install-tools.sh.tmpl" ]; then
-        ! grep -qi 'tailscale' "$rendered" || bad "$tmpl includes Tailscale on work profile (auto_install=$auto_install)"
+      [[ "$rendered" == *.ps1 ]] || bash -n "$rendered" || bad "$tmpl failed bash -n ($profile, auto_install=$auto_install)"
+      if [ "$profile" = work ] && [[ "$tmpl" == *10-install-tools* ]]; then
+        while IFS= read -r name; do
+          ! grep -qE "^$name\||Cmd = '$name'" "$rendered" || bad "$tmpl installs $name on the work profile (auto_install=$auto_install)"
+        done <<< "$personal_tools"
       fi
     done
   done
 done
+
+# Windows PowerShell scripts parse cleanly, where PowerShell is available.
+if command -v pwsh > /dev/null; then
+  CHECK_DIR="$WORK_TMP" pwsh -NoProfile -Command '
+    $bad = 0
+    foreach ($file in Get-ChildItem $env:CHECK_DIR -Recurse -Filter *.ps1) {
+      $errors = $null
+      [void][System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$null, [ref]$errors)
+      foreach ($e in $errors) { Write-Host "$($file.Name): $($e.Extent.StartLineNumber): $($e.Message)"; $bad = 1 }
+    }
+    exit $bad' || bad "a PowerShell script above does not parse"
+fi
+for script in home/dot_local/bin/executable_*; do bash -n "$script" || bad "$script failed bash -n"; done
 
 [ "$fail" = 0 ] && echo "All checks passed."
 exit "$fail"
