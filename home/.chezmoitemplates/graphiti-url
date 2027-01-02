@@ -1,0 +1,7 @@
+{{- /* The address chosen at setup. If that was left at the default, use the one from the private files. */ -}}
+{{- $url := .graphiti_url -}}
+{{- $file := joinPath .chezmoi.homeDir ".config/dotfiles-local/graphiti-url" -}}
+{{- if and (eq .profile "personal") (eq $url "http://127.0.0.1:8000/mcp/") (stat $file) -}}
+{{- $url = include $file | trim -}}
+{{- end -}}
+{{- $url -}}

@@ -1,0 +1,81 @@
+# Every program a new machine gets. Add or remove tools here and nowhere else.
+#
+#   cmd       the command that shows the tool is installed
+#   linux, mac, windows
+#             how to install it there. Leave one out to skip the tool on that system.
+#               apt/brew/winget/npm PACKAGE
+#               script URL            the maker's own installer
+#   apt_from  for apt: the maker's signing key and package source, when Ubuntu's own copy is too old
+#   only      "personal" keeps the tool off work machines
+tools:
+  - cmd: git
+    linux: apt git
+    mac: brew git
+    windows: winget Git.Git
+  - cmd: unzip
+    linux: apt unzip
+  - cmd: jq
+    linux: apt jq
+    mac: brew jq
+    windows: winget jqlang.jq
+  - cmd: rg
+    linux: apt ripgrep
+    mac: brew ripgrep
+    windows: winget BurntSushi.ripgrep.MSVC
+  - cmd: gh
+    linux: apt gh
+    apt_from: https://cli.github.com/packages/githubcli-archive-keyring.gpg https://cli.github.com/packages stable main
+    mac: brew gh
+    windows: winget GitHub.cli
+  - cmd: npm
+    linux: apt nodejs
+    apt_from: https://deb.nodesource.com/gpgkey/nodesource.gpg.key https://deb.nodesource.com/node_24.x nodistro main
+    mac: brew node
+    windows: winget OpenJS.NodeJS.LTS
+  - cmd: op
+    only: personal
+    linux: apt 1password-cli
+    apt_from: https://downloads.1password.com/linux/keys/1password.asc https://downloads.1password.com/linux/debian/ARCH stable main
+    mac: brew --cask 1password-cli
+    windows: winget AgileBits.1Password.CLI
+  - cmd: tailscale
+    only: personal
+    linux: script https://tailscale.com/install.sh
+    mac: brew --cask tailscale
+    windows: winget Tailscale.Tailscale
+  - cmd: claude
+    linux: script https://claude.ai/install.sh
+    mac: script https://claude.ai/install.sh
+    windows: script https://claude.ai/install.ps1
+  - cmd: codex
+    linux: script https://chatgpt.com/codex/install.sh
+    mac: script https://chatgpt.com/codex/install.sh
+    windows: script https://chatgpt.com/codex/install.ps1
+  - cmd: opencode
+    linux: script https://opencode.ai/v2/install
+    mac: script https://opencode.ai/v2/install
+    windows: npm @opencode/cli
+  - cmd: gemini
+    linux: npm @google/gemini-cli
+    mac: brew gemini-cli
+    windows: npm @google/gemini-cli
+  - cmd: grok
+    only: personal
+    linux: script https://x.ai/cli/install.sh
+    mac: script https://x.ai/cli/install.sh
+    windows: script https://x.ai/cli/install.ps1
+  - cmd: agy
+    only: personal
+    linux: script https://antigravity.google/cli/install.sh
+    mac: script https://antigravity.google/cli/install.sh
+    windows: script https://antigravity.google/cli/install.ps1
+  - cmd: herdr
+    linux: script https://herdr.dev/install.sh
+    mac: script https://herdr.dev/install.sh
+    windows: script https://herdr.dev/install.ps1
+  - cmd: rtk
+    linux: script https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh
+    mac: brew rtk
+    windows: winget rtk-ai.rtk
+  - cmd: OpenCode Desktop # an app, so winget is asked whether it's there
+    windows: winget Anomaly.OpenCode.Desktop

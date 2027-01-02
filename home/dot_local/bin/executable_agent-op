@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# The 1Password command, signed in as the read-only service account that agents use.
+#   agent-op login                          store this machine's token (asks for it, hidden)
+#   agent-op read op://agents/ITEM/FIELD    print one key
+#   agent-op run --env-file=FILE -- CMD     run CMD with the op:// keys that FILE names
+# Keys stay in 1Password and are fetched when used. Only the service account's token is kept here.
+set -euo pipefail
+file="$HOME/.config/agent-secrets/op-token"
+
+if [ "${1:-}" = login ]; then
+  read -rsp "1Password service account token (hidden): " token
+  echo
+  if ! OP_SERVICE_ACCOUNT_TOKEN="$token" op vault list >/dev/null; then
+    echo "1Password didn't accept that token, so nothing was saved." >&2
+    exit 1
+  fi
+  umask 077
+  mkdir -p "$(dirname "$file")"
+  printf '%s\n' "$token" > "$file"
+  exit
+fi
+
+if [ ! -s "$file" ]; then
+  echo "No 1Password token on this machine. Run: agent-op login" >&2
+  exit 1
+fi
+OP_SERVICE_ACCOUNT_TOKEN="$(cat "$file")"
+export OP_SERVICE_ACCOUNT_TOKEN
+exec op "$@"

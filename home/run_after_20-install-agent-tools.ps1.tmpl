@@ -1,0 +1,49 @@
+# Installs the agent-tools release named in home/.chezmoidata.toml. Runs on every apply, but stops here once it's in.
+{{- if not .auto_install }}
+exit 0
+{{- else }}
+$ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
+$Version = "{{ .agent_tools_version }}"
+$BinDir = Join-Path $HOME ".local\bin"
+$Done = Join-Path $HOME ".local\state\dotfiles\agent-tools"
+if ((Get-Content $Done -ErrorAction SilentlyContinue) -eq $Version -and (Test-Path "$BinDir\agent-doctor.exe")) { exit 0 }
+New-Item -ItemType Directory -Force -Path $BinDir, (Split-Path $Done) | Out-Null
+$Url = "https://github.com/dnhess/agent-tools/releases/download/$Version/agent-tools-windows-amd64.zip"
+$TmpDir = Join-Path $env:TEMP "agent-tools-$PID"
+$TmpZip = "$TmpDir.zip"
+try {
+    try {
+        Invoke-WebRequest -Uri $Url -OutFile $TmpZip -UseBasicParsing
+    } catch {
+        Write-Host "[chezmoi] Could not download agent-tools $Version from $Url. The next apply tries again."
+        exit 0
+    }
+    # Failing from here on makes chezmoi try again on the next apply.
+    Expand-Archive -Path $TmpZip -DestinationPath $TmpDir
+    foreach ($program in Get-ChildItem $TmpDir -Filter *.exe) {
+        $installed = Join-Path $BinDir $program.Name
+        try {
+            Copy-Item $program.FullName $installed -Force
+        } catch {
+            Write-Host "[chezmoi] Could not replace $installed. Close the agents that are using it, then apply again. ($_)"
+            exit 1
+        }
+        $expected = "$($program.BaseName) $($Version.TrimStart('v'))"
+        $found = & $installed --version
+        if ($found -ne $expected) {
+            Write-Host "[chezmoi] Expected $expected in $BinDir, but found: $found"
+            exit 1
+        }
+    }
+    Set-Content $Done $Version
+    Write-Host "[chezmoi] Installed agent-tools $Version to $BinDir"
+    $userPath = [System.Environment]::GetEnvironmentVariable("Path", "User")
+    if ($userPath -notlike "*$BinDir*") {
+        [System.Environment]::SetEnvironmentVariable("Path", "$userPath;$BinDir", "User")
+        Write-Host "[chezmoi] Added $BinDir to user PATH"
+    }
+} finally {
+    Remove-Item $TmpZip, $TmpDir -Recurse -Force -ErrorAction SilentlyContinue
+}
+{{- end }}
