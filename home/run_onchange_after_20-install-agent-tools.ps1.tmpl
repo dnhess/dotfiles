@@ -1,24 +1,46 @@
-# agent-tools release: v0.3.0
-$ErrorActionPreference = "SilentlyContinue"
+# agent-tools release: {{ .agent_tools_version }}
 {{- if not .auto_install }}
 exit 0
 {{- else }}
+$ErrorActionPreference = "Stop"
+$ProgressPreference = "SilentlyContinue"
+$Version = "{{ .agent_tools_version }}"
 $BinDir = Join-Path $HOME ".local\bin"
 New-Item -ItemType Directory -Force -Path $BinDir | Out-Null
-$Url = "https://github.com/dnhess/agent-tools/releases/latest/download/agent-tools-windows-amd64.zip"
-$TmpZip = Join-Path $env:TEMP "agent-tools-windows-amd64.zip"
+$Url = "https://github.com/dnhess/agent-tools/releases/download/$Version/agent-tools-windows-amd64.zip"
+$TmpDir = Join-Path $env:TEMP "agent-tools-$PID"
+$TmpZip = "$TmpDir.zip"
 try {
-    Invoke-WebRequest -Uri $Url -OutFile $TmpZip -UseBasicParsing
-    Expand-Archive -Path $TmpZip -DestinationPath $BinDir -Force
-    Write-Host "[chezmoi] Installed agent-tools (smart-worktree, acp-router, agent-mem, agent-doctor, agent-overnight) to $BinDir"
+    try {
+        Invoke-WebRequest -Uri $Url -OutFile $TmpZip -UseBasicParsing
+    } catch {
+        Write-Host "[chezmoi] Could not download agent-tools $Version from $Url"
+        exit 0
+    }
+    # Failing from here on makes chezmoi try again on the next apply.
+    Expand-Archive -Path $TmpZip -DestinationPath $TmpDir
+    foreach ($program in Get-ChildItem $TmpDir -Filter *.exe) {
+        $installed = Join-Path $BinDir $program.Name
+        try {
+            Copy-Item $program.FullName $installed -Force
+        } catch {
+            Write-Host "[chezmoi] Could not replace $installed. Close the agents that are using it, then apply again. ($_)"
+            exit 1
+        }
+        $expected = "$($program.BaseName) $($Version.TrimStart('v'))"
+        $found = & $installed --version
+        if ($found -ne $expected) {
+            Write-Host "[chezmoi] Expected $expected in $BinDir, but found: $found"
+            exit 1
+        }
+    }
+    Write-Host "[chezmoi] Installed agent-tools $Version to $BinDir"
     $userPath = [System.Environment]::GetEnvironmentVariable("Path", "User")
     if ($userPath -notlike "*$BinDir*") {
         [System.Environment]::SetEnvironmentVariable("Path", "$userPath;$BinDir", "User")
         Write-Host "[chezmoi] Added $BinDir to user PATH"
     }
-} catch {
-    Write-Host "[chezmoi] No prebuilt Windows release found yet at $Url (GitHub Actions may still be building)."
 } finally {
-    Remove-Item $TmpZip -ErrorAction SilentlyContinue
+    Remove-Item $TmpZip, $TmpDir -Recurse -Force -ErrorAction SilentlyContinue
 }
 {{- end }}

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# agent-tools release: v0.3.0
+# agent-tools release: {{ .agent_tools_version }}
 set -euo pipefail
 {{- if not .auto_install }}
 exit 0
 {{- else }}
+VERSION="{{ .agent_tools_version }}"
 OS="$(uname -s | tr '[:upper:]' '[:lower:]')"
 ARCH="$(uname -m)"
 case "$ARCH" in
@@ -12,15 +13,26 @@ case "$ARCH" in
   *) echo "[chezmoi] Unsupported arch $ARCH for agent-tools prebuilt binary"; exit 0 ;;
 esac
 
-mkdir -p "$HOME/.local/bin"
-URL="https://github.com/dnhess/agent-tools/releases/latest/download/agent-tools-${OS}-${ARCH}.tar.gz"
+BIN_DIR="$HOME/.local/bin"
+mkdir -p "$BIN_DIR"
+URL="https://github.com/dnhess/agent-tools/releases/download/${VERSION}/agent-tools-${OS}-${ARCH}.tar.gz"
 TMP_TAR="$(mktemp)"
-if curl -fsSL "$URL" -o "$TMP_TAR" 2>/dev/null; then
-  tar -xzf "$TMP_TAR" -C "$HOME/.local/bin"
-  chmod +x "$HOME/.local/bin/smart-worktree" "$HOME/.local/bin/acp-router" "$HOME/.local/bin/agent-mem" "$HOME/.local/bin/agent-doctor" "$HOME/.local/bin/agent-overnight" 2>/dev/null || true
-  echo "[chezmoi] Installed agent-tools (smart-worktree, acp-router, agent-mem, agent-doctor, agent-overnight) to ~/.local/bin"
-else
-  echo "[chezmoi] No prebuilt release found yet at $URL (GitHub Actions may still be building)."
+trap 'rm -f "$TMP_TAR"' EXIT
+if ! curl -fsSL "$URL" -o "$TMP_TAR" 2>/dev/null; then
+  echo "[chezmoi] Could not download agent-tools $VERSION from $URL"
+  exit 0
 fi
-rm -f "$TMP_TAR"
+tar -xzf "$TMP_TAR" -C "$BIN_DIR"
+# Failing here makes chezmoi try again on the next apply.
+for name in $(tar -tzf "$TMP_TAR"); do
+  name="$(basename "$name")"
+  [ -f "$BIN_DIR/$name" ] || continue
+  chmod +x "$BIN_DIR/$name"
+  found="$("$BIN_DIR/$name" --version)"
+  if [ "$found" != "$name ${VERSION#v}" ]; then
+    echo "[chezmoi] Expected $name ${VERSION#v} in $BIN_DIR, but found: $found" >&2
+    exit 1
+  fi
+done
+echo "[chezmoi] Installed agent-tools $VERSION to $BIN_DIR"
 {{- end }}
