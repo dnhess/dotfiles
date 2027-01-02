@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Walks through every account this machine isn't signed in to yet. Setup runs it once; run it again any time.
+export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$HOME/.grok/bin:$PATH"
+if [ ! -t 0 ]; then
+  echo "[setup] Signing in needs a terminal. Run there: sign-in"
+  exit 0
+fi
+
+left=""
+account() { # NAME COMMAND "HOW TO CHECK" "HOW TO SIGN IN"
+  local answer
+  command -v "$2" >/dev/null 2>&1 || return
+  if bash -c "$3" >/dev/null 2>&1 </dev/null; then
+    echo "[ok] $1"
+    return
+  fi
+  read -rp "Sign in to $1? [Y/n] " answer
+  case "$answer" in
+    [nN]*) left="$left  $1: $4"$'\n' ;;
+    *) bash -c "$4" || left="$left  $1: $4"$'\n' ;;
+  esac
+}
+
+root=""
+[ "$(uname -s)" != Linux ] || [ "$(id -u)" = 0 ] || root="sudo "
+account "GitHub" gh "gh auth token" "gh auth login --hostname github.com --git-protocol https --web"
+account "Tailscale" tailscale "tailscale ip" "${root}tailscale up"
+account "1Password" op "agent-op vault list" "agent-op login"
+account "Claude" claude "claude auth status" "claude auth login"
+account "Codex" codex "codex login status" "codex login --device-auth"
+account "Grok" grok "grok usage --json" "grok login --device-auth"
+account "Antigravity" agy "agy usage" "agy login --no-browser"
+
+[ -z "$left" ] || printf 'Not signed in:\n%sRun this again any time: sign-in\n' "$left"

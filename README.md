@@ -4,36 +4,40 @@ Cross-platform (`macOS`, `Linux`, `Windows`) dotfiles managed with [`chezmoi`](h
 
 Designed to stay **100% public-safe**: zero secrets, API keys, hostnames, or company-specific details are committed to this repository. Machine-specific differences are handled via interactive `chezmoi` prompts (`personal` vs. `work` profile) and an untracked `~/.config/dotfiles-local/` folder.
 
-## Quick Bootstrap (Any New Machine)
+## Set up a new machine
 
-### macOS / Linux (including GCP VM)
+One command, once per machine. It installs the tools, copies the config and your private guides, then walks you through signing in.
+
+### macOS / Linux
 ```sh
-sh -c "$(curl -fsLS get.chezmoi.io)" -- init --apply dnhess/dotfiles
+sh -c "$(curl -fsLS get.chezmoi.io/lb)" -- init --apply --promptDefaults dnhess/dotfiles
 ```
 
 ### Windows (PowerShell)
 ```powershell
 winget install twpayne.chezmoi
-chezmoi init --apply dnhess/dotfiles
+# In a new window:
+chezmoi init --apply --promptDefaults dnhess/dotfiles
 ```
 
-> **Tip for Work Machines:** Because this repo is public and contains no secrets, you can run `chezmoi init --apply` on a work machine without authenticating your personal GitHub account. Select `work` when prompted—`auto_install` defaults to `false` on work profiles, and **Tailscale** is strictly skipped on `work` profiles even if you opt in to auto-installing CLIs.
+Run `chezmoi update` any time to get the newest tools list, config and guides. Run `sign-in` (in Git Bash on Windows) to finish any sign-ins you skipped.
+
+> **Work machines:** Leave out `--promptDefaults` and choose `work` when asked. Nothing personal is installed or fetched there: no Tailscale, no personal accounts, no private files. `auto_install` is off by default.
 
 > **Personal machines:** Claude Code gets the skills from the `dnhess` plugin, not from `chezmoi`. Sign in to a Claude account that has the plugin, or [install it](#install-the-plugin) on that machine. If an earlier version copied the skills to `~/.claude/skills/`, delete those copies, or Claude lists each skill twice.
 
 ## What Gets Automated
 
-### 1. Automatic Tool Installation (`run_once_before_` scripts)
-When you opt in to `auto_install` during `chezmoi init`, `chezmoi` checks for missing binaries and installs them before applying configs:
-* **OpenCode 2:** `curl -fsSL https://opencode.ai/v2/install | bash` (macOS/Linux) or `npm install -g @opencode/cli` (Windows).
-* **Herdr:** `curl -fsSL https://herdr.dev/install.sh | sh` (macOS/Linux) or `irm https://herdr.dev/install.ps1 | iex` (Windows).
-* **Claude Code:** `curl -fsSL https://claude.ai/install.sh | bash` (macOS/Linux) or `irm https://claude.ai/install.ps1 | iex` (Windows).
-* **OpenAI Codex CLI:** `curl -fsSL https://chatgpt.com/codex/install.sh | sh` (macOS/Linux) or `irm https://chatgpt.com/codex/install.ps1 | iex` (Windows).
-* **Gemini CLI:** `brew install gemini-cli` (macOS/Linux if Homebrew is present) or `npm install -g @google/gemini-cli` (Linux/Windows).
-* **Tailscale (`personal` profile only):** `curl -fsSL https://tailscale.com/install.sh | sh` (Linux), `brew install --cask tailscale` (macOS), or `winget install --id Tailscale.Tailscale` (Windows).
-* **Herdr Native Integrations:** Automatically runs `herdr integration install` for detected agents (`opencode`, `claude`, `codex`) so sidebar status reporting works natively.
+### 1. Tools
+[`home/.chezmoidata/tools.yaml`](home/.chezmoidata/tools.yaml) lists every tool and how each system installs it. Add or remove tools there and nowhere else. With `auto_install` on, each `chezmoi apply` installs what's missing and names anything that failed. New tools are also connected to Herdr and RTK.
 
-### 2. Managed Configurations
+### 2. Private files (`personal` profile only)
+Guides, home addresses and your principles live in the private repo `dnhess/config`. Each `chezmoi apply` copies its `dotfiles-local` and `agent-rules` folders to `~/.config/`. A file you changed on the machine is kept, and you're told about it.
+
+### 3. Keys (`personal` profile only)
+Keys stay in 1Password and are fetched when needed: `agent-op read op://agents/ITEM/FIELD`, or `agent-op run --env-file=FILE -- COMMAND`. Each machine stores only the token of a read-only service account, which `agent-op login` asks for.
+
+### 4. Managed Configurations
 
 | Tool | Target Path | Behavior |
 | :--- | :--- | :--- |
@@ -42,8 +46,9 @@ When you opt in to `auto_install` during `chezmoi init`, `chezmoi` checks for mi
 | **Herdr** | `~/.config/herdr/config.toml` | Starter config (`auto_create = false` for opt-in worktrees). |
 | **Global Instructions** | `~/.config/opencode/AGENTS.md`, `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` | All rendered from one master template (`home/.chezmoitemplates/AGENTS.md.tmpl`). |
 | **Shared Skills** | `~/.agents/skills/`, `~/.claude/skills/` | One source in `home/dot_agents/skills/`. OpenCode 2, Codex, Gemini CLI, and Grok read `~/.agents/skills/`; Claude gets them from [the plugin](#install-the-plugin). On `work` profiles, where your Claude account may differ, they're also copied to `~/.claude/skills/`. |
-| **Your Principles** | `~/.config/agent-rules/` | Untracked. `design-principles.md` and `empirical-research.md` live here (with optional repo-specific technical additions in `docs/agents/`), read by `decide` and `empirical-research`. Run `interview-me` on each machine to write them. `project-goals.md` lives only in `<repo>/docs/agents/`. |
-| **Local Overrides** | `~/.config/dotfiles-local/` | Untracked folder for machine-local env vars, API keys, or corporate gateway URLs. |
+| **Your Principles** | `~/.config/agent-rules/` | Untracked. `design-principles.md` and `empirical-research.md` live here (with optional repo-specific technical additions in `docs/agents/`), read by `decide` and `empirical-research`. On `personal` machines they come from the [private files](#2-private-files-personal-profile-only); run `interview-me` to write or refresh them, then save the change there. `project-goals.md` lives only in `<repo>/docs/agents/`. |
+| **Graphiti** | Claude Code, Codex and Gemini CLI settings | Adds the shared memory server when it is turned on. Its address comes from the private files unless you typed one during setup. |
+| **Local Overrides** | `~/.config/dotfiles-local/` | Untracked folder for the private guides, machine-local env vars, or corporate gateway URLs. |
 
 ## Skills
 

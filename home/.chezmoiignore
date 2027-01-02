@@ -4,11 +4,17 @@ LICENSE
 {{- /* Claude gets these from the dnhess plugin. Copies would list every skill twice. */}}
 .claude/skills
 .claude/skills/**
+{{- else }}
+{{- /* Personal accounts, private files and keys never reach a work machine. */}}
+.local/bin/agent-op
+.local/bin/sign-in
+15-private-files.sh
+15-private-files.ps1
+90-sign-in.sh
+90-sign-in.ps1
 {{- end }}
 {{- if eq .chezmoi.os "windows" }}
-10-install-tools.sh
-20-install-agent-tools.sh
+*.sh
 {{- else }}
-10-install-tools.ps1
-20-install-agent-tools.ps1
+*.ps1
 {{- end }}

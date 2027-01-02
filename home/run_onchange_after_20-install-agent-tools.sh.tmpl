@@ -22,7 +22,9 @@ if ! curl -fsSL "$URL" -o "$TMP_TAR" 2>/dev/null; then
   echo "[chezmoi] Could not download agent-tools $VERSION from $URL"
   exit 0
 fi
-tar -xzf "$TMP_TAR" -C "$BIN_DIR"
+# Files only. The archive's own "./" entry would change the folder's permissions, and chezmoi would then stop to ask.
+# shellcheck disable=SC2046
+tar -xzf "$TMP_TAR" -C "$BIN_DIR" $(tar -tzf "$TMP_TAR" | grep -v '/$')
 # Failing here makes chezmoi try again on the next apply.
 for name in $(tar -tzf "$TMP_TAR"); do
   name="$(basename "$name")"

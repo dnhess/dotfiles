@@ -1,0 +1,82 @@
+# Installs whatever is missing from the list in home/.chezmoidata/tools.yaml.
+# Runs on every apply, so a tool that failed to install is tried again.
+$ErrorActionPreference = "Continue"
+{{- if not .auto_install }}
+exit 0
+{{- else }}
+
+$env:CODEX_NON_INTERACTIVE = "1" # or its installer waits for an answer to "Start Codex now?"
+$tools = @(
+{{- range .tools }}
+{{- $only := get . "only" }}
+{{- if and (hasKey . "windows") (or (not $only) (eq $only $.profile)) }}
+    @{ Cmd = {{ .cmd | squote }}; How = {{ .windows | squote }} }
+{{- end }}
+{{- end }}
+)
+
+function Update-SessionPath {
+    $env:Path = @(
+        [System.Environment]::GetEnvironmentVariable("Path", "Machine")
+        [System.Environment]::GetEnvironmentVariable("Path", "User")
+        $env:Path
+        "$HOME\.local\bin"
+    ) -join ";"
+}
+
+function Test-Tool($tool) {
+    $kind, $name = $tool.How -split " ", 2
+    if (Get-Command $tool.Cmd -ErrorAction SilentlyContinue) { return $true }
+    # Some installers don't add a command to the path, and apps never do.
+    if ($kind -eq "winget" -and (Get-Command winget -ErrorAction SilentlyContinue)) {
+        winget list --id $name -e --accept-source-agreements *> $null
+        return $LASTEXITCODE -eq 0
+    }
+    return $false
+}
+
+Update-SessionPath
+$todo = @($tools | Where-Object { -not (Test-Tool $_) })
+if (-not $todo) { exit 0 }
+Write-Host "[setup] Installing: $($todo.Cmd -join ', ')"
+
+foreach ($tool in $todo) {
+    $kind, $name = $tool.How -split " ", 2
+    Write-Host "[setup] $($tool.Cmd)"
+    try {
+        switch ($kind) {
+            "winget" { winget install --id $name -e --silent --accept-source-agreements --accept-package-agreements }
+            # npm.cmd, because Windows blocks npm's own PowerShell script by default.
+            "npm"    { npm.cmd install -g --silent $name }
+            "script" { powershell -NoProfile -ExecutionPolicy Bypass -Command "irm $name | iex" }
+            default  { Write-Warning "[setup] tools.yaml: don't know how to do '$($tool.How)' for $($tool.Cmd)" }
+        }
+    } catch {
+        Write-Warning "[setup] $($tool.Cmd): $_"
+    }
+    Update-SessionPath
+}
+
+# Connect the tools that just arrived: agent status in Herdr, and shorter command output through RTK.
+# Hooks only, so the instruction files chezmoi manages stay clean.
+function Test-Have($cmd) { [bool](Get-Command $cmd -ErrorAction SilentlyContinue) }
+foreach ($agent in "opencode", "claude", "codex") {
+    if ((Test-Have herdr) -and (Test-Have $agent) -and ($todo.Cmd -contains "herdr" -or $todo.Cmd -contains $agent)) {
+        herdr integration install $agent | Out-Null
+    }
+}
+if ((Test-Have rtk) -and ($todo.Cmd | Where-Object { $_ -in "rtk", "claude", "opencode", "gemini" })) {
+    # No input, or RTK waits for an answer about sharing usage data. Without one, it shares nothing.
+    $null | rtk init -g --hook-only --auto-patch | Out-Null
+    $null | rtk init -g --opencode --hook-only --auto-patch | Out-Null
+    $null | rtk init -g --gemini --hook-only --auto-patch | Out-Null
+}
+
+$failed = @($tools | Where-Object { -not (Test-Tool $_) })
+if ($failed) {
+    Write-Warning "[setup] NOT installed: $($failed.Cmd -join ', '). Read the messages above, then run: chezmoi apply"
+} else {
+    Write-Host "[setup] All tools installed."
+}
+exit 0
+{{- end }}

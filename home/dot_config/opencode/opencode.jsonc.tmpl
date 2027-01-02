@@ -11,7 +11,7 @@
   "mcp": {
     "graphiti": {
       "type": "remote",
-      "url": {{ .graphiti_url | quote }},
+      "url": {{ includeTemplate "graphiti-url" . | quote }},
       "enabled": true
     }
   }
